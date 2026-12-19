@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#fafbf6" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Plate Scan</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.mjs"></script>
+  </head>
+  <body>
+    <svg width="0" height="0" aria-hidden="true">
+      <defs>
+        <symbol id="camera" viewBox="0 0 24 24">
+          <path
+            d="M3 8a2 2 0 0 1 2-2h2l2-3h6l2 3h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+          />
+          <circle cx="12" cy="13" r="4" />
+        </symbol>
+        <symbol id="image" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="18" height="18" rx="4" />
+          <circle cx="9" cy="9" r="2" />
+          <path d="m3 17 4-4 4 4 5-6 5 5" />
+        </symbol>
+        <symbol id="share" viewBox="0 0 24 24">
+          <path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2" />
+        </symbol>
+        <symbol id="arrow" viewBox="0 0 24 24">
+          <path d="m9 6 6 6-6 6" />
+        </symbol>
+        <symbol id="help" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9 9a3 3 0 1 1 4.5 2.6c-1.5.8-1.5 1-1.5 2m0 3h.01" />
+        </symbol>
+      </defs>
+    </svg>
+    <main>
+      <header>
+        <button id="home" aria-label="Plate Scan home">
+          <img src="icon.svg" width="34" height="34" alt="" />Plate Scan
+        </button>
+        <button id="setup">
+          <svg><use href="#help" /></svg>Setup
+        </button>
+      </header>
+      <div id="status" role="status" hidden></div>
+      <section id="start">
+        <div class="hero">
+          <img src="bowl.svg" alt="" width="320" height="238" />
+        </div>
+        <h1>Scan a meal or label</h1>
+        <p>
+          Fit the whole plate or nutrition panel in the photo. We’ll use your
+          iPhone Shortcut to read it.
+        </p>
+        <button class="primary" id="take">
+          <svg><use href="#camera" /></svg>Take photo
+        </button>
+        <button class="secondary" id="choose">
+          <svg><use href="#image" /></svg>Choose from photos
+        </button>
+        <div class="examples">
+          <h2>Try a sample</h2>
+          <div class="pair">
+            <button id="cheese">
+              Cheese label<svg><use href="#arrow" /></svg>
+            </button>
+            <button id="meal">
+              Lunch plate<svg><use href="#arrow" /></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+      <input
+        type="file"
+        id="capture"
+        accept="image/*"
+        capture="environment"
+        hidden
+      />
+      <input type="file" id="gallery" accept="image/*" hidden />
+      <section id="send" hidden>
+        <div class="preview">
+          <img id="photo" alt="Photo to send to Scan food" />
+        </div>
+        <div class="eyebrow" id="code"></div>
+        <h1 id="sendTitle">Send to Scan food</h1>
+        <p id="guide">
+          Tap Share and choose <strong>Scan food</strong>. The Shortcut sends
+          this photo to ChatGPT and copies the result to your clipboard.
+        </p>
+        <button id="forward" class="primary">
+          <svg><use href="#share" /></svg>Share photo
+        </button>
+        <button id="import" class="secondary">Paste &amp; review</button>
+        <div id="manual" hidden>
+          <label for="paste">Paste the Shortcut response</label
+          ><textarea
+            id="paste"
+            rows="3"
+            autocapitalize="off"
+            autocomplete="off"
+            spellcheck="false"
+          ></textarea
+          ><button id="read" class="secondary">Review pasted result</button>
+        </div>
+        <button class="plain reset">Start over</button>
+      </section>
+      <section id="review" hidden>
+        <div class="eyebrow" id="source"></div>
+        <h1 id="foodName"></h1>
+        <div id="elapsed"></div>
+        <div class="panel" id="portion"></div>
+        <div class="panel" id="summary">
+          <div class="between">
+            <h2>Nutrition</h2>
+            <button id="edit">Edit values</button>
+          </div>
+          <div id="amounts" aria-live="polite"></div>
+        </div>
+        <button class="primary reset">New scan</button>
+      </section>
+      <noscript>Turn on JavaScript to use Plate Scan.</noscript>
+    </main>
+    <dialog id="instructions" aria-labelledby="setupTitle">
+      <div class="between">
+        <h1 id="setupTitle">Set up scanning</h1>
+        <button class="close" aria-label="Close setup">×</button>
+      </div>
+      <ol>
+        <li>
+          In Safari, tap Share and <strong>Add to Home Screen</strong>. Open
+          Plate Scan from there.
+        </li>
+        <li>
+          In Settings, open <strong>Apple Intelligence &amp; Siri</strong>.
+          Enable ChatGPT and sign in with your Plus account.
+        </li>
+        <li>
+          Download the Shortcut, open it in Files and tap
+          <strong>Add Shortcut</strong>. Check that Use Model is set to ChatGPT
+          and Copy to Clipboard has Local Only enabled.
+        </li>
+      </ol>
+      <a
+        class="primary"
+        download="Scan food.shortcut"
+        href="Scan%20food.shortcut"
+        >Download Scan food</a
+      >
+      <p>
+        Take a photo, tap Share and choose <strong>Scan food</strong>. When it
+        finishes, tap <strong>Paste &amp; review</strong>. Allow paste if asked.
+      </p>
+      <details>
+        <summary>Can’t find the Shortcut?</summary>
+        <p>
+          Open Scan food in Shortcuts. In Details enable Show in Share Sheet and
+          accept Images. In the Share menu, use Edit Actions to add it to
+          favourites.
+        </p>
+      </details>
+      <details>
+        <summary>Build it manually</summary>
+        <p>
+          Create a Shortcut called Scan food that receives images from the Share
+          menu. Add Use Model, choose ChatGPT, insert the Shortcut Input
+          variable as an image and append the instructions below. Set output to
+          Text and turn off Follow Up. Add Copy to Clipboard with the model
+          response and Local Only enabled.
+        </p>
+        <button id="copy" class="secondary">Copy instructions</button
+        ><textarea
+          id="prompt"
+          readonly
+          rows="5"
+          aria-label="Shortcut instructions"
+        ></textarea>
+      </details>
+      <details>
+        <summary>Where does my photo go?</summary>
+        <p>
+          Only the photo you share goes to ChatGPT through Shortcuts. Sharing
+          adds a six-digit code to match the response. The Shortcut replaces the
+          clipboard contents. Plate Scan keeps this review in memory until you
+          start over or reload. GitHub serves the app files. It receives no
+          photos or scan results.
+        </p>
+      </details>
+    </dialog>
+  </body>
+</html>

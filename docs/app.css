@@ -1,0 +1,407 @@
+:root {
+  color-scheme: light;
+  --green: #104c40;
+  --ink: #172e29;
+  --muted: #50635e;
+  --line: #dbe3da;
+  --bg: #fafbf6;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+body > svg,
+[hidden] {
+  display: none !important;
+}
+main {
+  width: min(100%, 480px);
+  margin: auto;
+  padding: calc(env(safe-area-inset-top) + 18px) 22px
+    calc(30px + env(safe-area-inset-bottom));
+}
+button,
+input,
+textarea,
+a {
+  font: inherit;
+  color: inherit;
+}
+button,
+a {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  text-decoration: none;
+}
+button,
+a.primary {
+  background: none;
+  border: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  min-height: 44px;
+  color: var(--green);
+}
+button:active,
+a:active {
+  transform: scale(0.982);
+}
+button:disabled {
+  opacity: 0.55;
+}
+svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+header,
+.between,
+.pair,
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+header {
+  margin-bottom: 24px;
+}
+#home {
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.8px;
+  color: var(--ink);
+  gap: 10px;
+}
+#setup {
+  font-size: 15px;
+  gap: 5px;
+}
+#setup svg {
+  width: 18px;
+}
+.hero,
+.preview {
+  height: clamp(174px, 31svh, 302px);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 26px;
+}
+.hero {
+  background-color: #e4eedf;
+  background-image: radial-gradient(#bed3bd 0.9px, transparent 1px);
+  background-size: 16px 16px;
+}
+.hero img,
+.preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+}
+.preview {
+  background: #e5ebe3;
+  margin-bottom: 16px;
+}
+#start,
+#send {
+  text-align: center;
+}
+h1 {
+  font-size: clamp(26px, 7vw, 32px);
+  line-height: 1.12;
+  letter-spacing: -1.15px;
+  font-weight: 740;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+#start h1 {
+  margin-top: 24px;
+}
+p,
+li,
+#elapsed {
+  font-size: 15px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+p {
+  margin: 10px auto 22px;
+  text-wrap: pretty;
+}
+#start p {
+  max-width: 342px;
+}
+.primary,
+.secondary,
+a.primary {
+  display: flex;
+  width: 100%;
+  min-height: 54px;
+  border-radius: 16px;
+  letter-spacing: -0.2px;
+  font-size: 17px;
+}
+.primary,
+a.primary {
+  color: white;
+  background: var(--green);
+}
+.secondary {
+  background: white;
+  border: 1px solid var(--line);
+  margin-top: 10px;
+}
+.primary + .secondary {
+  margin-top: 10px;
+}
+.examples {
+  border-top: 1px solid var(--line);
+  margin-top: 26px;
+  padding-top: 20px;
+  text-align: left;
+}
+h2 {
+  font-size: 18px;
+  font-weight: 680;
+  letter-spacing: -0.45px;
+}
+.pair {
+  margin-top: 10px;
+}
+.pair button {
+  flex: 1;
+  background: #eaf1e7;
+  border-radius: 13px;
+  font-size: 14px;
+  padding: 4px 11px;
+  gap: 4px;
+  justify-content: space-between;
+  text-align: left;
+}
+.pair svg {
+  width: 16px;
+}
+.eyebrow {
+  font-size: 12px;
+  color: var(--green);
+  font-weight: 700;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.plain {
+  margin-top: 12px;
+}
+#status {
+  background: #fff1d7;
+  border-radius: 14px;
+  margin: 0 auto 15px;
+  padding: 12px 16px;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#manual {
+  margin-top: 18px;
+}
+textarea,
+input {
+  font-size: 16px;
+  border: 1px solid #bdcfc6;
+  border-radius: 10px;
+  background: #fff;
+  padding: 10px;
+  max-width: 100%;
+  min-height: 44px;
+}
+textarea {
+  width: 100%;
+  margin-top: 8px;
+}
+.panel,
+dialog {
+  background: white;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  margin: 16px 0;
+}
+dialog {
+  position: fixed;
+  max-height: 88svh;
+  width: min(92%, 460px);
+  max-width: 100%;
+  margin: auto;
+  padding: 22px;
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #0d252068;
+}
+dialog h1 {
+  font-size: 24px;
+}
+.close {
+  font-size: 26px;
+  width: 44px;
+  background: #eff3ef;
+  border-radius: 100%;
+}
+ol {
+  padding-left: 22px;
+}
+li {
+  padding: 0 0 12px 4px;
+}
+li::marker {
+  font-weight: bold;
+  color: var(--green);
+}
+details {
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding: 15px 0;
+}
+details p {
+  margin: 0 0 14px;
+}
+dialog > a + p {
+  margin-top: 18px;
+}
+#elapsed {
+  margin-top: 6px;
+  font-size: 14px;
+}
+.row {
+  margin-top: 10px;
+  min-height: 28px;
+  overflow-wrap: anywhere;
+}
+.row input {
+  flex: 0 0 92px;
+  width: 92px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.row .unit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.row b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#summary {
+  padding-top: 10px;
+}
+#amounts .row:first-child {
+  margin: 4px 0 14px;
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0 15px;
+}
+#amounts .row:first-child b {
+  color: var(--green);
+  font-size: 24px;
+  letter-spacing: -0.7px;
+}
+#edit {
+  font-size: 14px;
+}
+#amounts small,
+.note {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  margin-top: 12px;
+}
+#portion details {
+  margin-top: 16px;
+}
+#portion summary {
+  padding-bottom: 2px;
+  overflow-wrap: anywhere;
+}
+#portion .row span:first-child {
+  flex: 1;
+}
+#portion .unit {
+  flex: none;
+}
+#review .pair {
+  flex-wrap: wrap;
+}
+#review .pair button {
+  justify-content: center;
+  font-size: 14px;
+}
+#review .pair button[aria-pressed="true"] {
+  color: white;
+  background: var(--green);
+}
+#review .pair button:only-child {
+  flex: none;
+}
+@media (min-width: 700px) {
+  main {
+    margin-top: 3vh;
+  }
+}
+@media (max-height: 740px) {
+  header {
+    margin-bottom: 14px;
+  }
+  .hero {
+    height: 26svh;
+  }
+  #start h1 {
+    margin-top: 18px;
+  }
+  .examples {
+    margin-top: 18px;
+    padding-top: 16px;
+  }
+}
+@media (max-width: 355px) {
+  main {
+    padding-inline: 14px;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .row input {
+    width: 75px;
+    flex-basis: 75px;
+  }
+  .pair button {
+    font-size: 13px;
+  }
+}
