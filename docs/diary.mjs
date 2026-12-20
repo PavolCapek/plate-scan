@@ -120,12 +120,14 @@ function rememberLabel(store, entry) {
 // A single transaction commits the meal and any new packaged food together.
 function transact(stores, mode, action) {
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open("plate-scan-diary", 2);
+    const open = indexedDB.open("plate-scan-diary", 3);
     open.onupgradeneeded = ({ oldVersion }) => {
       const db = open.result;
       if (oldVersion < 1) db.createObjectStore("meals", { keyPath: "id" });
-      const foods = db.createObjectStore("foods", { keyPath: "key" });
+      if (oldVersion < 2) db.createObjectStore("foods", { keyPath: "key" });
+      if (oldVersion < 3) db.createObjectStore("targets");
       if (oldVersion === 1) {
+        const foods = open.transaction.objectStore("foods");
         const meals = open.transaction.objectStore("meals").getAll();
         meals.onsuccess = () => {
           const latest = new Map();
@@ -164,6 +166,28 @@ function transact(stores, mode, action) {
     };
   });
 }
+// Keep the first comparison for pre-setup dates even after a same-day edit.
+export function withTargets(previous, profile, day, targets) {
+  return {
+    profile,
+    baseline: previous?.baseline ?? targets,
+    changes: { ...previous?.changes, [day]: targets },
+  };
+}
+
+export const loadTargets = () =>
+  transact(["targets"], "readonly", (store) => store.get("current"));
+
+// Serialize profile edits from different tabs with the dated target updates.
+export const saveTargets = (profile, targets, day = localTime().slice(0, 10)) =>
+  transact(["targets"], "readwrite", (store) => {
+    const read = store.get("current");
+    read.onsuccess = () => {
+      store.put(withTargets(read.result, profile, day, targets), "current");
+    };
+    return read;
+  });
+
 export async function listMeals() {
   const rows = await transact(["meals"], "readonly", (s) => s.getAll());
   return rows.sort(

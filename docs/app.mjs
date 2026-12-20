@@ -5,6 +5,7 @@ import {
   eaten,
   localTime,
   listMeals,
+  loadTargets,
   libraryFood,
   listFoods,
   foodKey,
@@ -17,6 +18,8 @@ import {
   shiftDay,
 } from "./diary.mjs";
 import { setupUpdates } from "./updates.mjs";
+import { targetsFor, weekDates } from "./targets.mjs";
+import { editProfile, progressCard, renderWeek } from "./progress.mjs";
 
 const $ = (id) => document.getElementById(id);
 const make = (tag, text, cls) => {
@@ -364,6 +367,21 @@ for (const name of Object.keys(samples)) {
     );
 }
 
+function selectNumberOnTap(input) {
+  // A tap can position the caret after focus, especially on iOS.
+  input.onfocus = input.onclick = () => {
+    const text = input.value;
+    if (!text) return;
+    input.setSelectionRange(0, text.length);
+    requestAnimationFrame(() => {
+      if (document.activeElement === input && input.value === text)
+        input.setSelectionRange(0, text.length);
+    });
+  };
+}
+for (const input of document.querySelectorAll("#profileForm input[inputmode]"))
+  selectNumberOnTap(input);
+
 let nextNumberId = 0;
 function numberRow(name, unit, value, callback, captionText = name) {
   const label = make("div", null, "row numberRow");
@@ -379,16 +397,7 @@ function numberRow(name, unit, value, callback, captionText = name) {
   input.inputMode = "decimal";
   input.autocomplete = "off";
   input.placeholder = "—";
-  // A tap can position the caret after focus, especially on iOS.
-  input.onfocus = input.onclick = () => {
-    const text = input.value;
-    if (!text) return;
-    input.setSelectionRange(0, text.length);
-    requestAnimationFrame(() => {
-      if (document.activeElement === input && input.value === text)
-        input.setSelectionRange(0, text.length);
-    });
-  };
+  selectNumberOnTap(input);
   const undo = make("button", null, "revert");
   undo.setAttribute("aria-label", "Revert " + name);
   undo.innerHTML = '<svg aria-hidden="true"><use href="#undo"></use></svg>';
@@ -969,8 +978,15 @@ $("manualAdd").onclick = () => manual(localTime());
 $("pastAdd").onclick = () => manual($("day").value + localTime().slice(10));
 $("openHistory").onclick = () => openDay(today());
 $("today").onclick = () => openDay(today());
-$("prev").onclick = () => openDay(shiftDay($("day").value, -1));
-$("next").onclick = () => openDay(shiftDay($("day").value, 1));
+$("dayView").onclick = () => openDay($("day").value);
+$("weekView").onclick = () => openDay($("day").value, true);
+$("thisWeek").onclick = () => openDay(today(), true);
+function movePeriod(direction) {
+  const week = !$("weekly").hidden;
+  openDay(shiftDay($("day").value, direction * (week ? 7 : 1)), week);
+}
+$("prev").onclick = () => movePeriod(-1);
+$("next").onclick = () => movePeriod(1);
 $("day").onchange = () => openDay($("day").value || today());
 
 async function refreshToday() {
@@ -989,8 +1005,16 @@ async function refreshToday() {
   }
 }
 let loadId = 0;
-async function openDay(day) {
+async function openDay(day, week = false) {
   const ticket = ++loadId;
+  $("dayView").setAttribute("aria-pressed", String(!week));
+  $("weekView").setAttribute("aria-pressed", String(week));
+  $("dayDetails").hidden = $("day").hidden = week;
+  $("weekly").hidden = $("weekRange").hidden = !week;
+  $("prev").setAttribute("aria-label", week ? "Previous week" : "Previous day");
+  $("next").setAttribute("aria-label", week ? "Next week" : "Next day");
+  $("editProfile").disabled = true;
+  $("weekChart").replaceChildren();
   $("day").value = day;
   $("entries").replaceChildren();
   $("otherDays").replaceChildren();
@@ -1000,22 +1024,34 @@ async function openDay(day) {
   $("today").hidden = day === today();
   show("history");
   try {
-    const all = await listMeals();
+    const [all, record] = await Promise.all([listMeals(), loadTargets()]);
     if (ticket !== loadId || screen !== "history") return;
+    $("editProfile").textContent = record ? "Edit profile" : "Set up targets";
+    $("editProfile").onclick = () =>
+      editProfile(record, () => openDay(day, week));
+    $("editProfile").disabled = false;
     const groups = new Map();
     for (const entry of all) {
       const date = entry.when.slice(0, 10);
       if (!groups.has(date)) groups.set(date, []);
       groups.get(date).push(entry);
     }
-    const rows = groups.get(day) || [];
-    if (!rows.length)
-      $("entries").append(make("p", "No meals logged for this day."));
-    else {
+    const dates = week ? weekDates(day) : [day];
+    const rows = dates.flatMap((date) => groups.get(date) ?? []);
+    if (week) renderWeek(dates, groups, day, today(), openDay);
+    if (record) {
+      $("daily").append(progressCard(rows, targetsFor(record, dates), week));
+    } else if (rows.length) {
       const { values, partial } = dayTotals(rows);
       const card = make("div", null, "panel breakdown");
       renderValues(card, values, partial);
       $("daily").append(card);
+    }
+    if (week) return;
+    if (!rows.length) {
+      if (!record)
+        $("entries").append(make("p", "No meals logged for this day."));
+    } else {
       for (const row of rows) {
         $("entries").append(
           listButton(
@@ -1040,7 +1076,8 @@ async function openDay(day) {
       );
     }
   } catch {
-    message("Couldn’t open history. Check that site storage is enabled.");
+    if (ticket === loadId && screen === "history")
+      message("Couldn’t open history. Check that site storage is enabled.");
   }
 }
 $("products").onclick = () => openLibrary();
@@ -1123,12 +1160,14 @@ refreshToday();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   if (screen === "start") refreshToday();
-  if (screen === "history") openDay($("day").value);
+  if (screen === "history" && !$("profileDialog").open)
+    openDay($("day").value, !$("weekly").hidden);
 });
 setupUpdates(
   () =>
     !pending &&
     !writing &&
+    !$("profileDialog").open &&
     screen !== "viewfinder" &&
     screen !== "send" &&
     screen !== "review",

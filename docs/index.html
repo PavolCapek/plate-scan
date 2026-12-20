@@ -189,27 +189,49 @@
           <h1>History</h1>
           <button class="reset">Back to scan</button>
         </div>
+        <div class="between historyTools">
+          <div class="period" role="group" aria-label="History period">
+            <button id="dayView" aria-pressed="true">Day</button>
+            <button id="weekView" aria-pressed="false">Week</button>
+          </div>
+          <button id="editProfile" disabled>Set up targets</button>
+        </div>
         <div class="dateNav">
           <button id="prev" aria-label="Previous day">
             <svg><use href="#arrow" /></svg>
           </button>
           <input type="date" id="day" aria-label="Diary date" required />
+          <strong id="weekRange" hidden></strong>
           <button id="next" aria-label="Next day">
             <svg><use href="#arrow" /></svg>
           </button>
         </div>
+        <div id="weekly" hidden>
+          <div class="between">
+            <h2 id="daysLogged"></h2>
+            <button id="thisWeek">This week</button>
+          </div>
+          <div
+            id="weekChart"
+            role="group"
+            aria-label="Daily calories. Select a day for meals."
+          ></div>
+          <small id="chartKey"></small>
+        </div>
         <div id="daily"></div>
-        <div class="between">
-          <h2 id="mealHeading">Meals</h2>
-          <button id="today">Today</button>
+        <div id="dayDetails">
+          <div class="between">
+            <h2 id="mealHeading">Meals</h2>
+            <button id="today">Today</button>
+          </div>
+          <div id="entries"></div>
+          <div class="pair actions">
+            <button class="reset">Scan food</button
+            ><button id="pastLibrary">Food library</button>
+            <button id="pastAdd">Manual entry</button>
+          </div>
+          <div id="otherDays"></div>
         </div>
-        <div id="entries"></div>
-        <div class="pair actions">
-          <button class="reset">Scan food</button
-          ><button id="pastLibrary">Food library</button>
-          <button id="pastAdd">Manual entry</button>
-        </div>
-        <div id="otherDays"></div>
       </section>
       <section id="library" hidden>
         <div class="between">
@@ -241,6 +263,85 @@
         <p id="updateDetail"></p>
       </div>
       <button class="primary" id="dismissUpdate">Done</button>
+    </dialog>
+    <dialog id="profileDialog" aria-labelledby="profileTitle">
+      <form id="profileForm" autocomplete="off">
+        <div class="between">
+          <h1 id="profileTitle">Set up targets</h1>
+          <button type="button" id="cancelProfile">Cancel</button>
+        </div>
+        <p>For adults 19 and over. Your profile stays on this device.</p>
+        <div class="profileGrid">
+          <label
+            >Sex for calculation<select name="sex" required>
+              <option value="">Choose</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+            </select></label
+          >
+          <label
+            >Age in years<input name="age" inputmode="numeric" required
+          /></label>
+          <label
+            >Height (cm)<input name="height" inputmode="decimal" required
+          /></label>
+          <label
+            >Weight (kg)<input name="weight" inputmode="decimal" required
+          /></label>
+        </div>
+        <small>The calorie equation uses different values for each sex.</small>
+        <div class="profileGrid">
+          <label
+            >Usual activity<select name="activity" required>
+              <option value="">Choose</option>
+              <option value="inactive">Inactive</option>
+              <option value="light">Lightly active</option>
+              <option value="active">Active</option>
+              <option value="very">Very active</option>
+            </select></label
+          >
+          <label
+            >Training type<select name="training" required>
+              <option value="">Choose</option>
+              <option value="none">None</option>
+              <option value="strength">Strength</option>
+              <option value="endurance">Endurance</option>
+              <option value="mixed">Mixed</option>
+            </select></label
+          >
+        </div>
+        <small id="activityHint"
+          >Include work, travel and workouts in your usual activity. Choose None
+          for occasional exercise.</small
+        >
+        <div class="profileGrid">
+          <label
+            >Weight goal<select name="goal" required>
+              <option value="maintain">Maintain</option>
+              <option value="lose">Lose weight</option>
+              <option value="gain">Gain weight</option>
+            </select></label
+          >
+          <label id="paceField" hidden
+            >Pace<select name="pace">
+              <option value="gradual">Gradual</option>
+              <option value="moderate">Moderate</option>
+            </select></label
+          >
+        </div>
+        <label class="suitability"
+          ><input type="checkbox" name="eligible" required />
+          <span
+            >General targets suit me. I’m not pregnant or breastfeeding and have
+            no prescribed diet or eating disorder concerns.</span
+          >
+        </label>
+        <div id="targetPreview" aria-live="polite"></div>
+        <small id="effectiveDate"></small>
+        <button id="saveProfile" type="submit" class="primary" disabled>
+          Save profile
+        </button>
+      </form>
     </dialog>
     <dialog id="instructions" aria-labelledby="setupTitle">
       <div class="between">
@@ -310,10 +411,10 @@
         <p>
           Only the photo you share goes to ChatGPT through Shortcuts. Sharing
           adds a six-digit code to match the response. The Shortcut replaces the
-          clipboard contents. Logged entries and library foods stay in this
-          browser or Home Screen app on this device. Clearing its data can erase
-          your history. Photos are never saved in the diary. GitHub serves the
-          app files. It receives no photos or scan results.
+          clipboard contents. Your profile, logged meals and library foods stay
+          in this browser or Home Screen app on this device. Clearing its data
+          can erase your history. Photos are never saved in the diary. GitHub
+          serves the app files. It receives no photos or scan results.
         </p>
       </details>
     </dialog>

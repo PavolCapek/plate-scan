@@ -16,12 +16,28 @@
 - On a scan, manual entry or meal opened from **History**, tap **Save to library** to keep a reusable copy. A plate becomes one food with the same ingredient proportions and the corrected weight you ate. Logged product labels are also remembered automatically.
 - Open **Food library** from home or a day in **History**, tap a food, enter the amount consumed and tap **Log meal**. Decimals work, including half a bar. This works offline after the app has loaded. Use **Edit** beside a food to change or remove it without changing historical meals.
 
+## Daily targets and weekly progress
+
+Open **History → Set up targets** to preview a personal plan. Enter age in years, sex for the equation, height in cm and weight in kg. Include workouts in your usual activity. Training type changes the nutrient split without counting exercise twice. You can keep logging meals without a profile.
+
+- **Day** shows the amount logged against each target. The calorie balance appears when all logged meals have calories. Saturated fat has an upper limit. Total sugar includes naturally occurring sugars, so it has no free sugar target.
+- **Week** totals Monday through Sunday. Tap a day in the calorie chart to see its meals. The full weekly target remains in place for incomplete weeks. A day counts as logged when it has at least one entry.
+- Your first profile provides a comparison for all existing meals. **Edit profile** changes targets from today, even when viewing an earlier date. The weekly target adds the seven applicable daily targets before rounding. Update age and weight as they change.
+
+### Calculation
+
+[Health Canada's equations](https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables/equations-estimate-energy-requirement.html) estimate maintenance for adults aged 19 and over. Gradual changes adjust this by 10% up to 300 kcal/day. Moderate changes use 20% up to 500 kcal/day. These are app defaults for weight loss or gain. They do not predict a particular rate of weight change.
+
+The training presets in [targets.mjs](docs/targets.mjs) set protein by weight and divide remaining energy between fat and carbs within [EFSA reference ranges](https://www.efsa.europa.eu/sites/default/files/2017_09_DRVs_summary_report.pdf). The presets are estimates for general fitness. The fibre goal (at least 25 g/day) and saturated fat limit (10% of target energy) follow [WHO guidance](https://www.who.int/news-room/fact-sheets/detail/healthy-diet).
+
+Use ordinary logging during pregnancy or breastfeeding, with a prescribed diet or with eating disorder concerns. Automatic weight loss is unavailable below a BMI of 18.5. The app also withholds very low estimates and infeasible nutrient splits. [NICE guidance](https://www.nice.org.uk/guidance/ng246/chapter/Physical-activity-and-diet) calls for specialist support for low energy diets.
+
 ## Diary and updates
 
 - Tap **History** on the home screen. Pick a date, move between days or select an earlier day from the list. Tap a meal to edit its amounts, change its date or delete it. Missing nutrients appear as a dash. An asterisk marks a partial sum.
 - Use **Manual entry** to backfill a meal.
 - Use **Setup → Check for updates** or tap **Update now** when offered. Finish any scan or edit first. Starting with 2.2.1, the app shows installation progress and reloads. **Update successful** appears once with the version now running, even if you had to reopen the app. If the update stalls, close and reopen Plate Scan and check the version in Setup. Keep the existing Home Screen app and Shortcut.
-- Meals and library foods are stored in IndexedDB in the installed app or browser on this device. Use the same Home Screen app consistently. Removing the app or clearing site data can erase the log. There is no account sync. Reviews from the original prototype were never stored.
+- Meals, library foods, your current profile and dated targets are stored in IndexedDB in the installed app or browser on this device. The profile stays out of the scan Shortcut. Use the same Home Screen app consistently. Removing the app or clearing site data can erase the log. There is no account sync. Reviews from the original prototype were never stored.
 
 ## What to check on the phone
 

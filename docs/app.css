@@ -822,3 +822,204 @@ header {
     animation: none;
   }
 }
+
+.historyTools {
+  margin-top: 10px;
+  font-size: 15px;
+}
+.period {
+  display: flex;
+  flex: 1;
+  background: #e6f0e2;
+  padding: 3px;
+  border-radius: 14px;
+}
+.period button {
+  flex: 1;
+  border-radius: 11px;
+}
+.period [aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 3px #104c4026;
+  font-weight: 750;
+}
+#editProfile {
+  padding: 0 4px;
+}
+#weekRange {
+  text-align: center;
+  font-size: 15px;
+}
+#weekly .between {
+  min-height: 44px;
+}
+#weekChart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 4px 0 8px;
+}
+#weekChart button {
+  min-width: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 8px 0;
+  border-radius: 10px;
+  font-size: clamp(11px, 3vw, 13px);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#weekChart [aria-current="date"] {
+  background: #e6f0e2;
+}
+#weekChart [aria-current="date"] strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.column {
+  width: 44%;
+  background: #23765d;
+  border-radius: 5px 5px 1px 1px;
+}
+#chartKey {
+  white-space: pre-wrap;
+}
+#chartKey,
+.progressCard small,
+#profileForm small {
+  display: block;
+  line-height: 1.4;
+  color: var(--muted);
+  font-size: 13px;
+}
+.progressCard {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 12px;
+}
+.progressCard .between {
+  flex-wrap: wrap;
+  gap: 3px 6px;
+}
+.progressCard .between:first-child b {
+  font-size: 24px;
+  letter-spacing: -0.6px;
+}
+.track {
+  height: 6px;
+  border-radius: 8px;
+  margin: 5px 0 12px;
+  overflow: hidden;
+  background: #e6eee8;
+}
+.track:nth-child(2) {
+  height: 10px;
+  margin-bottom: 16px;
+}
+.track div {
+  height: 100%;
+  border-radius: inherit;
+  background: #20745a;
+}
+.track.limit div {
+  background: #b57827;
+}
+.track.exceeded div {
+  background: #aa4329;
+}
+.progressCard > small {
+  margin-top: 8px;
+}
+#profileDialog {
+  padding: 16px;
+}
+#profileForm p {
+  margin: 5px 0 12px;
+}
+.profileGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 6px;
+}
+.profileGrid label {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.profileGrid :is(input, select) {
+  font:
+    400 16px -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  color: var(--ink);
+  background: white;
+  min-height: 44px;
+  border: 1px solid #bdcfc6;
+  border-radius: 10px;
+  width: 100%;
+  padding: 6px;
+}
+.suitability {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+  margin: 16px 0;
+}
+.suitability input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--green);
+}
+#targetPreview:not(:empty) {
+  margin: 14px 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: #eff5ec;
+  font-size: 15px;
+}
+#targetPreview p {
+  margin: 0;
+  color: #943918;
+}
+#targetPreview small,
+#targetPreview .between {
+  margin-top: 6px;
+}
+#saveProfile {
+  margin-top: 10px;
+}
+@media (max-width: 355px) {
+  #profileDialog {
+    padding: 12px;
+    width: 96%;
+  }
+  .profileGrid {
+    gap: 8px;
+  }
+  .profileGrid select {
+    padding: 3px;
+  }
+}
+.profileGrid select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 21px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--green) 50%),
+    linear-gradient(135deg, var(--green) 50%, transparent 50%);
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+  background-position:
+    right 13px center,
+    right 8px center;
+}
