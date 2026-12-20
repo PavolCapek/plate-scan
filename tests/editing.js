@@ -17,6 +17,18 @@ async (page) => {
   const button = (name) => mobile.getByRole("button", { name, exact: true });
   const field = (name) => mobile.getByRole("textbox", { name, exact: true });
   const tap = (name) => button(name).tap();
+  async function scan(data) {
+    await mobile.locator("#gallery").setInputFiles("docs/icon-512.png");
+    await mobile.locator("#import.primary").waitFor();
+    const scan = (await mobile.locator("#code").textContent()).split(" ")[1];
+    await mobile.evaluate(
+      (result) => {
+        window.scanResult = JSON.stringify(result);
+      },
+      { ...data, scan },
+    );
+    await tap("Import result");
+  }
   async function replace(name, before, after) {
     const input = field(name);
     await input.tap();
@@ -37,8 +49,22 @@ async (page) => {
     check((await input.inputValue()) === after, "replace " + name);
   }
   try {
+    await mobile.addInitScript(() => {
+      Object.defineProperty(navigator, "canShare", { value: () => true });
+      Object.defineProperty(navigator, "share", { value: async () => {} });
+      Object.defineProperty(navigator, "clipboard", {
+        value: { readText: async () => window.scanResult },
+      });
+    });
     await mobile.goto(page.url());
-    await tap("Lunch plate");
+    await scan({
+      kind: "plate",
+      items: [
+        { name: "Grilled chicken", g: 180, kcal: 297 },
+        { name: "Cooked rice", g: 200, kcal: 260 },
+        { name: "Vegetables", g: 100, kcal: 45 },
+      ],
+    });
     await replace("Grilled chicken g", "180", "140");
     await replace("Cooked rice g", "200", "75");
     await tap("Revert Grilled chicken");
@@ -56,7 +82,14 @@ async (page) => {
       "preserve previous manual weight",
     );
     await tap("New scan");
-    await tap("Cheese label");
+    await scan({
+      kind: "label",
+      basis: 100,
+      unit: "g",
+      pack: 200,
+      kcal: 356,
+      protein: 25,
+    });
     await tap("Full pack");
     await tap("Revert Consumed");
     check((await field("Consumed g").inputValue()) === "100", "revert pack");

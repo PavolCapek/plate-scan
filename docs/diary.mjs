@@ -91,62 +91,23 @@ export function libraryFood({ food, weights, share }) {
   };
 }
 
-function newerLabel(entry, old) {
-  return (
-    entry.when > old.when ||
-    (entry.when === old.when && entry.created >= old.created)
-  );
-}
-function labelRecord(entry) {
-  return {
-    key: foodKey(entry.food.name),
-    food: libraryFood(entry),
-    auto: true,
-    when: entry.when,
-    created: entry.created,
-  };
-}
-function rememberLabel(store, entry) {
-  const key = foodKey(entry.food.name);
-  const lookup = store.get(key);
-  lookup.onsuccess = () => {
-    const old = lookup.result;
-    // Explicitly saved foods are independent of later diary edits.
-    if (!old || (old.auto && newerLabel(entry, old)))
-      store.put(labelRecord(entry));
-  };
-}
-
-// A single transaction commits the meal and any new packaged food together.
 function transact(stores, mode, action) {
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open("plate-scan-diary", 3);
+    const open = indexedDB.open("plate-scan-diary", 4);
     open.onupgradeneeded = ({ oldVersion }) => {
       const db = open.result;
       if (oldVersion < 1) db.createObjectStore("meals", { keyPath: "id" });
       if (oldVersion < 2) db.createObjectStore("foods", { keyPath: "key" });
       if (oldVersion < 3) db.createObjectStore("targets");
-      if (oldVersion === 1) {
-        const foods = open.transaction.objectStore("foods");
-        const meals = open.transaction.objectStore("meals").getAll();
-        meals.onsuccess = () => {
-          const latest = new Map();
-          for (const entry of meals.result) {
-            if (entry.food.kind !== "label") continue;
-            const key = foodKey(entry.food.name);
-            const old = latest.get(key);
-            if (!old || newerLabel(entry, old)) latest.set(key, entry);
-          }
-          for (const entry of latest.values()) {
-            // An unreadable legacy label must not block opening the diary.
-            let record;
-            try {
-              record = labelRecord(entry);
-            } catch {
-              continue;
-            }
-            foods.put(record);
-          }
+      if (oldVersion === 2 || oldVersion === 3) {
+        // Explicit saves and edits replace the whole row without the auto flag.
+        // Leave those rows and the independent diary snapshots untouched.
+        const foods = open.transaction.objectStore("foods").openCursor();
+        foods.onsuccess = () => {
+          const cursor = foods.result;
+          if (!cursor) return;
+          if (cursor.value.auto === true) cursor.delete();
+          cursor.continue();
         };
       }
     };
@@ -195,10 +156,7 @@ export async function listMeals() {
   );
 }
 export const saveMeal = (entry) =>
-  transact(["meals", "foods"], "readwrite", (meals, foods) => {
-    if (entry.food.kind === "label") rememberLabel(foods, entry);
-    return meals.put(entry);
-  });
+  transact(["meals"], "readwrite", (s) => s.put(entry));
 export const removeMeal = (id) =>
   transact(["meals"], "readwrite", (s) => s.delete(id));
 export const listFoods = () =>

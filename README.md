@@ -1,6 +1,6 @@
 # Plate Scan
 
-[Open Plate Scan](https://pavolcapek.github.io/plate-scan/) in iPhone Safari. Scan a plate or product label, correct the portion and tap **Log meal**. Try **Cheese label** or **Lunch plate** without connecting anything. Samples stay out of history.
+[Open Plate Scan](https://pavolcapek.github.io/plate-scan/) in iPhone Safari. Scan a plate or product label, correct the portion and tap **Log meal**.
 
 ## First scan
 
@@ -13,7 +13,7 @@
 ## Food library
 
 - Open **Food library → + Add food** to create a food without a photo. Enter the nutrition per gram amount, millilitre amount, bar, scoop or serving. For a powder you can enter values per 100 g and set **Usual portion** to 30 g. Leave unknown nutrients blank. **Save to library** alone does not log anything.
-- On a scan, manual entry or meal opened from **History**, tap **Save to library** to keep a reusable copy. A plate becomes one food with the same ingredient proportions and the corrected weight you ate. Logged product labels are also remembered automatically.
+- On a scan, manual entry or meal opened from **History**, tap **Save to library** to keep a reusable copy. A plate becomes one food with the same ingredient proportions and the corrected weight you ate. Logging or editing a meal only changes History. The 2.3.1 update removes library copies created automatically by older versions. It keeps explicitly saved or edited foods and all meal history.
 - Open **Food library** from home or a day in **History**, tap a food, enter the amount consumed and tap **Log meal**. Decimals work, including half a bar. This works offline after the app has loaded. Use **Edit** beside a food to change or remove it without changing historical meals.
 
 ## Daily targets and weekly progress
@@ -48,6 +48,6 @@ Use ordinary logging during pregnancy or breastfeeding, with a prescribed diet o
 
 ## Data flow
 
-The page resizes the selected image locally and adds a six-digit reference strip to the copy it shares. The Shortcut sends that copy to ChatGPT through Apple Intelligence and replaces the clipboard contents with its reply. Account settings apply to ChatGPT. The page reads the reply when you request it. All displayed sample values are illustrative. No API key, analytics, data server or photo upload to GitHub is used.
+The page resizes the selected image locally and adds a six-digit reference strip to the copy it shares. The Shortcut sends that copy to ChatGPT through Apple Intelligence and replaces the clipboard contents with its reply. Account settings apply to ChatGPT. The page reads the reply when you request it. No API key, analytics, data server or photo upload to GitHub is used.
 
 See [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for development and verification.

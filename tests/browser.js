@@ -95,7 +95,19 @@ async (page) => {
   );
   check((await button("Import result").count()) === 0, "second paste");
   await button("New scan").click();
-  await button("Lunch plate").click();
+  await page.locator("#gallery").setInputFiles("docs/icon-512.png");
+  await page.locator("#import.primary").waitFor();
+  await page.evaluate((x) => (window.mockResult = JSON.stringify(x)), {
+    scan: (await page.locator("#code").textContent()).split(" ")[1],
+    kind: "plate",
+    name: "Test plate",
+    items: [
+      { name: "Chicken", g: 180, kcal: 297 },
+      { name: "Rice", g: 200, kcal: 260 },
+      { name: "Veg", g: 100, kcal: 45 },
+    ],
+  });
+  await button("Import result").click();
   check(await page.getByText("602 kcal").isVisible(), "full plate");
   check(
     (await page.getByRole("button", { name: /^I ate/ }).count()) === 0,

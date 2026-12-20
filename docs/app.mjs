@@ -29,61 +29,6 @@ const make = (tag, text, cls) => {
   return node;
 };
 const pretty = (n) => String(Math.round(n * 100) / 100);
-const samples = {
-  cheese: {
-    kind: "label",
-    name: "Gouda cheese",
-    basis: 100,
-    unit: "g",
-    pack: 200,
-    kcal: 356,
-    protein: 25,
-    carbs: 2.2,
-    fat: 27,
-    fibre: 0,
-    sugar: 2.2,
-    saturated: 17.6,
-  },
-  meal: {
-    kind: "plate",
-    name: "Chicken & rice",
-    items: [
-      {
-        name: "Grilled chicken",
-        g: 180,
-        kcal: 297,
-        protein: 56,
-        carbs: 0,
-        fat: 6.5,
-        fibre: 0,
-        sugar: 0,
-        saturated: 1.8,
-      },
-      {
-        name: "Cooked rice",
-        g: 200,
-        kcal: 260,
-        protein: 5.4,
-        carbs: 56.4,
-        fat: 0.6,
-        fibre: 0.8,
-        sugar: 0.1,
-        saturated: 0.2,
-      },
-      {
-        name: "Vegetables",
-        g: 100,
-        kcal: 45,
-        protein: 2,
-        carbs: 9,
-        fat: 0.4,
-        fibre: 3,
-        sugar: 3,
-        saturated: 0.1,
-      },
-    ],
-  },
-};
 let pending,
   screen = "start";
 function message(text = "") {
@@ -359,14 +304,6 @@ $("paste").oninput = (event) => {
   if (event.inputType === "insertFromPaste") receive($("paste").value, pending);
 };
 $("read").onclick = () => receive($("paste").value, pending);
-for (const name of Object.keys(samples)) {
-  $(name).onclick = () =>
-    review(
-      parseScan(JSON.stringify({ ...samples[name], scan: "sample" }), "sample"),
-      { sample: true },
-    );
-}
-
 function selectNumberOnTap(input) {
   // A tap can position the caret after focus, especially on iOS.
   input.onfocus = input.onclick = () => {
@@ -489,7 +426,6 @@ function referenceRow(food, onChange) {
 function review(
   food,
   {
-    sample = false,
     seconds,
     entry,
     when = localTime(),
@@ -523,14 +459,12 @@ function review(
         : plate
           ? "Plate estimate"
           : "Manual entry";
-  $("source").textContent =
-    (sample ? "Sample · " : entry ? "Edit · " : "") + source;
+  $("source").textContent = (entry ? "Edit · " : "") + source;
   $("foodName").textContent = editor
     ? original
       ? "Edit food"
       : "Add food"
     : food.name;
-  $("nameRow").hidden = sample;
   if (food.kind === "manual") $("portion").before($("nameRow"));
   else $("timeRow").before($("nameRow"));
   $("timeRow").hidden = $("log").hidden = editor;
@@ -539,14 +473,10 @@ function review(
   $("saveFood").textContent = original ? "Save changes" : "Save to library";
   $("saveNote").textContent = "";
   $("deleteMeal").textContent = editor ? "Remove from library" : "Delete entry";
-  $("elapsed").textContent = sample
-    ? "Example values · No AI request"
-    : seconds != null
-      ? seconds + " s from photo selection to review"
-      : "";
+  $("elapsed").textContent =
+    seconds != null ? seconds + " s from photo selection to review" : "";
   $("entryName").value = food.name;
   $("when").value = entry?.when ?? when;
-  $("logControls").hidden = sample;
   $("deleteMeal").hidden = !entry && !original;
   $("log").textContent = entry ? "Save changes" : "Log meal";
   $("discard").textContent =
@@ -808,12 +738,7 @@ function review(
     }
   };
   async function storeFood(deleting) {
-    if (
-      writing ||
-      sample ||
-      screen !== "review" ||
-      (!deleting && $("saveFood").disabled)
-    )
+    if (writing || screen !== "review" || (!deleting && $("saveFood").disabled))
       return;
     if (
       deleting &&
@@ -888,8 +813,7 @@ function review(
   }
   $("saveFood").onclick = () => storeFood(false);
   async function commit(deleting) {
-    if (writing || sample || (!deleting && (!result || $("log").disabled)))
-      return;
+    if (writing || (!deleting && (!result || $("log").disabled))) return;
     if (screen !== "review") return;
     if (
       deleting &&
@@ -1146,7 +1070,7 @@ async function openLibrary(day, query = "") {
             "p",
             products.length
               ? "No matching foods."
-              : "Add a food here or save a meal from History. Scanned labels appear here when you log them.",
+              : "Use Add food or tap Save to library on a scan or logged meal.",
           ),
         );
     }

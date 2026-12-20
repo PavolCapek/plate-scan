@@ -1,6 +1,6 @@
 async (page) => {
   const versions = [];
-  for (const version of [1, 2]) {
+  for (const version of [1, 2, 3]) {
     const context = await page.context().browser().newContext();
     try {
       const diary = await context.newPage();
@@ -37,14 +37,29 @@ async (page) => {
           key: "gouda",
           food: { ...food, kind: "library", usual: 35 },
         };
+        const targets = {
+          profile: { weight: 80 },
+          baseline: { kcal: 2672 },
+          changes: { "2026-02-01": { kcal: 2400 } },
+        };
         await new Promise((resolve, reject) => {
           const open = indexedDB.open("plate-scan-diary", version);
           open.onupgradeneeded = () => {
             open.result.createObjectStore("meals", { keyPath: "id" }).put(meal);
-            if (version === 2)
-              open.result
-                .createObjectStore("foods", { keyPath: "key" })
-                .put(library);
+            if (version >= 2) {
+              const foods = open.result.createObjectStore("foods", {
+                keyPath: "key",
+              });
+              foods.put(library);
+              for (const key of ["bread", "eggs", "milk"])
+                foods.put({
+                  key,
+                  food: { ...library.food, name: key },
+                  auto: true,
+                });
+            }
+            if (version === 3)
+              open.result.createObjectStore("targets").put(targets, "current");
           };
           open.onerror = () => reject(open.error);
           open.onsuccess = () => {
@@ -52,14 +67,14 @@ async (page) => {
             resolve();
           };
         });
-        return { meal, library };
+        return { meal, library, targets };
       }, version);
       await diary.goto(page.url());
       const result = await diary.evaluate(async () => {
         const { listMeals, listFoods, loadTargets, saveTargets } =
           await import("./diary.mjs");
         const { recommendations, targetsFor } = await import("./targets.mjs");
-        if (await loadTargets()) throw Error("unexpected default profile");
+        const previous = await loadTargets();
         const profile = {
           age: 35,
           sex: "male",
@@ -69,13 +84,15 @@ async (page) => {
           activity: "inactive",
           training: "none",
         };
-        await saveTargets(
-          profile,
-          recommendations(profile).targets,
-          "2026-02-01",
-        );
+        if (!previous)
+          await saveTargets(
+            profile,
+            recommendations(profile).targets,
+            "2026-02-01",
+          );
         const record = await loadTargets();
         return {
+          previous,
           meals: await listMeals(),
           foods: await listFoods(),
           baseline: targetsFor(record, ["2026-01-01"]).kcal,
@@ -86,20 +103,14 @@ async (page) => {
         Math.round(result.baseline) !== 2672
       )
         throw Error("changed meal or missing baseline");
+      const saved = version === 1 ? [] : [original.library];
+      if (JSON.stringify(result.foods) !== JSON.stringify(saved))
+        throw Error("migration must keep only explicit library saves");
       if (
-        version === 2 &&
-        JSON.stringify(result.foods) !== JSON.stringify([original.library])
+        JSON.stringify(result.previous) !==
+        JSON.stringify(version === 3 ? original.targets : undefined)
       )
-        throw Error("changed v2 library");
-      if (
-        version === 1 &&
-        !(
-          result.foods.length === 1 &&
-          result.foods[0].auto &&
-          result.foods[0].food.usual === 100
-        )
-      )
-        throw Error("v1 label was not migrated");
+        throw Error("profile or target history changed during upgrade");
       await diary.locator("#openHistory").click();
       await diary.locator("#otherDays button").first().click();
       await diary

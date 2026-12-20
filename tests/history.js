@@ -44,9 +44,12 @@ async (page) => {
     });
     await click("Import result");
   };
-  await click("Lunch plate");
-  check(await el("log").isHidden(), "sample must be isolated");
-  await click("New scan");
+  check(
+    !(await el("start").innerText()).match(
+      /Try a sample|Lunch plate|Cheese label/,
+    ),
+    "sample section still present",
+  );
   await scan({
     kind: "plate",
     name: "Test plate",
@@ -104,6 +107,24 @@ async (page) => {
     (await meals().count()) === 2 && (await summary()).includes("268 kcal"),
     "two entries",
   );
+  await el("entries").getByText("Test whey").click();
+  await click("Save changes");
+  await wait("#entries button");
+  await click("Food library");
+  await wait("#libraryList button");
+  check(
+    (await page.locator("#libraryList .listItem").count()) === 1 &&
+      !(await el("libraryList").innerText()).includes("Test whey"),
+    "logging or editing a label added it to the library",
+  );
+  await click("Back to history");
+  await el("entries").getByText("Test whey").click();
+  await click("Save to library");
+  await el("saveNote")
+    .getByText(/Saved to library/)
+    .waitFor();
+  await click("Cancel");
+  await wait("#entries button");
   await click("Back to scan");
   await click("Food library");
   await wait("#libraryList button");
