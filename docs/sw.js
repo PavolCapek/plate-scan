@@ -1,4 +1,4 @@
-const release = "2.2.0";
+const release = "2.2.1";
 const cache = "plate-scan-release-" + release;
 const assets = [
   "./",
@@ -40,12 +40,23 @@ self.addEventListener("message", (event) => {
 self.addEventListener("activate", (event) =>
   event.waitUntil(
     (async () => {
+      let upgraded = false;
       for (const name of await caches.keys()) {
         if (
           name !== cache &&
           (name === "plate-scan-v2" || name.startsWith("plate-scan-release-"))
-        )
+        ) {
+          upgraded = true;
           await caches.delete(name);
+        }
+      }
+      if (upgraded) {
+        // The new page consumes this once, even if iOS restarts the app.
+        // A missing receipt should never block activation.
+        try {
+          const current = await caches.open(cache);
+          await current.put("./.updated", new Response(release));
+        } catch {}
       }
       await self.clients.claim();
     })(),

@@ -20,7 +20,7 @@
 
 - Tap **History** on the home screen. Pick a date, move between days or select an earlier day from the list. Tap a meal to edit its amounts, change its date or delete it. Missing nutrients appear as a dash. An asterisk marks a partial sum.
 - Use **Manual entry** to backfill a meal.
-- Use **Setup → Check for updates** or tap **Update now** when offered. Finish any scan or edit first. On the first upgrade from the prototype, open it online, wait for the download, then close and reopen from the Home Screen. The existing Shortcut is compatible.
+- Use **Setup → Check for updates** or tap **Update now** when offered. Finish any scan or edit first. Starting with 2.2.1, the app shows installation progress and reloads. **Update successful** appears once with the version now running, even if you had to reopen the app. If the update stalls, close and reopen Plate Scan and check the version in Setup. Keep the existing Home Screen app and Shortcut.
 - Meals and library foods are stored in IndexedDB in the installed app or browser on this device. Use the same Home Screen app consistently. Removing the app or clearing site data can erase the log. There is no account sync. Reviews from the original prototype were never stored.
 
 ## What to check on the phone

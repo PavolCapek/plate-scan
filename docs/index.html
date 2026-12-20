@@ -56,7 +56,7 @@
         </button>
       </header>
       <aside class="notice" id="updateNotice" hidden>
-        <span id="updateInfo"></span
+        <span id="updateInfo" aria-live="polite"></span
         ><button id="installUpdate">Update now</button>
       </aside>
       <div id="status" role="status" hidden></div>
@@ -225,6 +225,20 @@
       </section>
       <noscript>Turn on JavaScript to use Plate Scan.</noscript>
     </main>
+    <dialog
+      id="updateDialog"
+      aria-labelledby="updateTitle"
+      aria-describedby="updateDetail"
+    >
+      <div id="updateIcon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10" /></svg>
+      </div>
+      <div role="status" aria-atomic="true">
+        <h2 id="updateTitle"></h2>
+        <p id="updateDetail"></p>
+      </div>
+      <button class="primary" id="dismissUpdate">Done</button>
+    </dialog>
     <dialog id="instructions" aria-labelledby="setupTitle">
       <div class="between">
         <h1 id="setupTitle">Setup</h1>

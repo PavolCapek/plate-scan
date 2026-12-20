@@ -758,3 +758,56 @@ header {
 #portion .row:not(.reference) .unit span {
   min-width: 28px;
 }
+
+#updateDialog {
+  width: min(88%, 360px);
+  text-align: center;
+  color: var(--ink);
+  padding: 26px 22px 22px;
+}
+#updateDialog h2 {
+  font-size: 23px;
+  letter-spacing: -0.7px;
+}
+#updateDialog p {
+  margin: 8px 0 20px;
+}
+#updateIcon {
+  display: grid;
+  place-items: center;
+  margin: 0 auto 16px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  color: var(--green);
+  background: #e6f0e2;
+}
+#updateIcon svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 2.4;
+}
+#updateDialog[data-state="busy"] #updateIcon {
+  width: 38px;
+  height: 38px;
+  background: transparent;
+  border: 4px solid #dbe8da;
+  border-top-color: var(--green);
+  animation: updateSpin 0.9s linear infinite;
+}
+#updateDialog[data-state="busy"] svg {
+  display: none;
+}
+#updateDialog[data-state="busy"] p {
+  margin-bottom: 4px;
+}
+@keyframes updateSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #updateDialog[data-state="busy"] #updateIcon {
+    animation: none;
+  }
+}

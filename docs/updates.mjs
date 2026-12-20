@@ -1,4 +1,4 @@
-export const version = "2.2.0";
+export const version = "2.2.1";
 
 export function setupUpdates(canReload) {
   const byId = (id) => document.getElementById(id);
@@ -8,6 +8,38 @@ export function setupUpdates(canReload) {
   const status = byId("updateStatus");
   const info = byId("updateInfo");
   byId("version").textContent = "Version " + version;
+  const dialog = byId("updateDialog");
+  const dismiss = byId("dismissUpdate");
+  function feedback(state, title, detail) {
+    dialog.dataset.state = state;
+    byId("updateIcon").hidden = state === "problem";
+    byId("updateTitle").textContent = title;
+    byId("updateDetail").textContent = detail;
+    dismiss.hidden = state === "busy";
+    if (!dialog.open) dialog.showModal();
+  }
+  dismiss.onclick = () => dialog.close();
+  dialog.oncancel = (event) => {
+    if (dialog.dataset.state === "busy") event.preventDefault();
+  };
+  // Only the running release can acknowledge its activation. Cache.delete
+  // returns true once, so an ordinary launch never repeats the popup.
+  async function confirmUpgrade() {
+    const name = "plate-scan-release-" + version;
+    try {
+      if (!(await caches.has(name))) return;
+      const cache = await caches.open(name);
+      if (await cache.delete("./.updated"))
+        feedback(
+          "success",
+          "Update successful",
+          "Plate Scan " + version + " is now running.",
+        );
+    } catch {
+      // The version is still visible in Setup if Cache Storage is unavailable.
+    }
+  }
+  confirmUpgrade();
   const service = navigator.serviceWorker;
   if (!service) {
     check.disabled = true;
@@ -17,54 +49,104 @@ export function setupUpdates(canReload) {
   let registration,
     ready = false,
     changed = false,
-    requested = false;
+    requested = false,
+    reloading = false,
+    timeout;
   let hadController = !!service.controller;
   function offer() {
+    if (requested) return;
     ready = true;
     notice.hidden = false;
-    info.textContent = "Update available";
-    check.textContent = install.textContent = "Update now";
-    status.textContent = "Saved meals stay on this device.";
+    info.textContent = changed ? "Ready to reopen" : "Update available";
+    check.textContent = install.textContent = changed
+      ? "Reload app"
+      : "Update now";
+    status.textContent = changed
+      ? "Reload to use the new version."
+      : "Saved meals stay on this device.";
+  }
+  function stopAttempt(detail) {
+    clearTimeout(timeout);
+    requested = reloading = false;
+    install.disabled = check.disabled = false;
+    if (changed || registration?.waiting) offer();
+    else {
+      ready = false;
+      notice.hidden = true;
+      check.textContent = "Check for updates";
+    }
+    info.textContent = status.textContent = detail;
+    feedback("problem", "Update not confirmed", detail);
+  }
+  function reload() {
+    if (reloading) return;
+    if (!canReload()) {
+      stopAttempt("Finish your scan or edit, then reload the app.");
+      return;
+    }
+    reloading = true;
+    feedback("busy", "Opening Plate Scan…", "Loading the new version.");
+    location.reload();
+  }
+  function activated() {
+    changed = true;
+    if (requested) reload();
+    else offer();
   }
   function apply() {
+    if (requested) return;
     if (!canReload()) {
-      status.textContent = info.textContent = "Finish your scan or edit first.";
-      return;
-    }
-    if (changed) {
-      location.reload();
-      return;
-    }
-    const waiting = registration?.waiting;
-    if (!waiting) {
-      status.textContent = "Finishing download. Try again shortly.";
+      feedback(
+        "problem",
+        "Finish your scan or edit",
+        "Save or cancel it before updating Plate Scan.",
+      );
       return;
     }
     requested = true;
-    install.disabled = check.disabled = true;
     status.textContent = info.textContent = "Updating…";
-    waiting.postMessage("INSTALL");
-    setTimeout(() => {
-      if (requested) {
-        requested = false;
-        install.disabled = check.disabled = false;
-        status.textContent = info.textContent =
-          "Reopen Plate Scan to finish the update.";
-      }
+    install.disabled = check.disabled = true;
+    feedback(
+      "busy",
+      "Installing update…",
+      "Plate Scan will reopen automatically.",
+    );
+    timeout = setTimeout(() => {
+      stopAttempt("Close and reopen Plate Scan to finish the update.");
     }, 12000);
+    if (changed) return reload();
+    const waiting = registration?.waiting;
+    if (!waiting) {
+      stopAttempt(
+        "The update isn’t ready. Close and reopen Plate Scan to check again.",
+      );
+      return;
+    }
+    // Some browsers deliver the worker state change before controllerchange.
+    // Either signal can finish the request, but only reload once.
+    function inspect() {
+      if (waiting.state === "activated") activated();
+      else if (waiting.state === "redundant" && requested && !reloading)
+        stopAttempt(
+          "The update stopped. Close and reopen Plate Scan to check again.",
+        );
+    }
+    waiting.addEventListener("statechange", inspect);
+    try {
+      waiting.postMessage("INSTALL");
+      inspect();
+    } catch {
+      stopAttempt(
+        "Couldn’t start the update. Close and reopen Plate Scan to try again.",
+      );
+    }
   }
   service.addEventListener("controllerchange", () => {
     if (!hadController && !requested) {
       hadController = true;
       return;
     }
-    changed = true;
-    if (requested && canReload()) location.reload();
-    else {
-      requested = false;
-      install.disabled = check.disabled = false;
-      offer();
-    }
+    activated();
   });
   function watch(worker) {
     if (!worker) return;
