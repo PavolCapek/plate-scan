@@ -44,6 +44,7 @@ export function setupBackups(safeToReplace, refresh) {
     repeat = $("backupRepeat");
   let drive,
     key,
+    keyDevice,
     retry,
     expiry,
     signin,
@@ -57,8 +58,15 @@ export function setupBackups(safeToReplace, refresh) {
     dirty = false,
     failed = false;
   const connected = () => drive?.active;
-  const automatic = () =>
-    connected() && key && preferences().auto === drive.user.permissionId;
+  const automatic = () => {
+    const settings = preferences();
+    return (
+      connected() &&
+      key &&
+      settings.device === keyDevice &&
+      settings.auto === drive.user.permissionId
+    );
+  };
   const status = (text) => {
     $("backupStatus").textContent = text;
   };
@@ -192,7 +200,7 @@ export function setupBackups(safeToReplace, refresh) {
     schedule();
   });
   window.addEventListener("storage", (event) => {
-    if (event.key === storageKey && !preferences().auto) key = null;
+    if (event.key === storageKey && !automatic()) key = null;
     render();
   });
 
@@ -202,15 +210,15 @@ export function setupBackups(safeToReplace, refresh) {
       ? navigator.locks.request(storageKey, action)
       : action();
   }
-  function upload(secret, auto) {
+  function upload(secret, auto, reset = false) {
     const background = secret === key;
     return exclusive(() => {
       if (background && !automatic()) return;
       if (!connected()) throw Error("Reconnect Google Drive to continue.");
-      return writeBackup(secret, auto);
+      return writeBackup(secret, auto, reset);
     });
   }
-  async function writeBackup(secret, auto) {
+  async function writeBackup(secret, auto, reset) {
     const settings = preferences();
     const session = drive;
     const account = session.user.permissionId;
@@ -218,27 +226,32 @@ export function setupBackups(safeToReplace, refresh) {
       throw Error(
         "A different account has automatic backup enabled. Disconnect and use the original account.",
       );
-    const device = settings.device ?? crypto.randomUUID();
-    if (!settings.device) save({ ...settings, device });
+    // A reset starts a separate retention history. Commit the new identifier
+    // only after Drive has returned and promoted the verified ciphertext.
+    const device = reset
+      ? crypto.randomUUID()
+      : (settings.device ?? crypto.randomUUID());
     try {
       const current = await snapshot();
       const bytes = await encryptBackup(current.data, secret);
-      const previous = await session.list();
+      const previous = reset ? [] : await session.list();
       const latest = previous.find((f) => f.device === device && !f.pending);
       // A typo on reconnect must never replace a recoverable daily copy.
       if (latest && secret !== key)
         await decryptBackup(await session.download(latest), secret);
       const result = await session.upload(bytes, device, previous);
       const fresh = preferences();
-      if (fresh.device !== device || fresh.auto !== settings.auto)
+      if (fresh.device !== settings.device || fresh.auto !== settings.auto)
         throw Error("Backup settings changed. Reconnect to continue.");
       save({ device, account, last: Date.now(), auto: auto ? account : null });
       verifiedRevision = current.revision;
       key = auto ? secret : null;
+      keyDevice = device;
       dirty = (await revision()) !== verifiedRevision;
       failed = false;
       return result;
     } catch (error) {
+      if (reset) throw error;
       failed = true;
       if (
         automatic() &&
@@ -342,10 +355,17 @@ export function setupBackups(safeToReplace, refresh) {
         : action === "auto"
           ? "Back up and enable"
           : "Encrypt and back up";
+    if (action === "reset") {
+      $("unlockTitle").textContent = "Reset backup password";
+      $("unlockHint").textContent =
+        "Choose a new password of at least 12 characters and keep it safe. Plate Scan will back up this diary and restart automatic backup after verification. Older copies stay in Drive and still require their original password.";
+      $("unlockCopy").textContent = "Reset and back up";
+    }
     show("backupUnlock");
     password.focus();
   }
 
+  $("driveReset").onclick = () => unlock("reset");
   $("driveSave").onclick = () =>
     automatic() ? run("Backing up…", () => upload(key, true)) : unlock("save");
   $("driveAuto").onclick = () => {
@@ -430,9 +450,12 @@ export function setupBackups(safeToReplace, refresh) {
         show("backupReady");
         return;
       }
-      const message = await upload(secret, mode === "auto");
+      const reset = mode === "reset";
+      const message = await upload(secret, reset || mode === "auto", reset);
       show();
-      return message;
+      return reset
+        ? "Password reset. Backup verified on Google Drive. Automatic backup is on."
+        : message;
     });
   $("replaceDiary").onclick = () =>
     run("Restoring diary…", async () => {

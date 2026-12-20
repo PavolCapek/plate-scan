@@ -1059,6 +1059,7 @@ header {
   justify-content: center;
   font-weight: 600;
 }
+#driveReset,
 #driveAuto,
 #driveDisconnect,
 #backupBack {

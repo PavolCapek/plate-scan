@@ -87,6 +87,8 @@ async (page) => {
             return json({
               files: Array.from(files.values(), (row) => row.file),
             });
+          if (window.corrupt && searchParams.get("alt") === "media")
+            return new Response(new Uint8Array(files.get(id).bytes.length));
           if (searchParams.get("alt") === "media")
             return new Response(files.get(id).bytes);
           throw Error("unexpected Drive request");
@@ -258,6 +260,50 @@ async (page) => {
     "overwrote backup with wrong password",
   );
   await click("backupBack");
+  const newPassword = "replacement password";
+  const before = await page.evaluate(async () => ({
+    settings: JSON.stringify(localStorage),
+    diary: JSON.stringify(await diary.snapshot()),
+  }));
+  await click("driveReset");
+  await page.evaluate(() => (window.corrupt = true));
+  await unlock(false, newPassword);
+  await status("verification failed");
+  check(
+    (await page.evaluate(() => JSON.stringify(localStorage))) ===
+      before.settings,
+    "failed reset changed settings",
+  );
+  await page.evaluate(() => (window.corrupt = false));
+  await unlock(false, newPassword);
+  await status("Password reset");
+  check(
+    (await page.evaluate(async () =>
+      JSON.stringify(await diary.snapshot()),
+    )) === before.diary,
+    "reset changed local records",
+  );
+  await el("driveAuto").filter({ hasText: "Turn off" }).waitFor();
+  await page.evaluate(() => diary.saveMeal({ ...entry, id: "after-reset" }));
+  await page.waitForFunction(() => stats.uploads === 4 && stats.deletes === 2);
+  await click("driveRestore");
+  await el("backupChoose").waitFor();
+  check(
+    (await el("backupList").locator("option").count()) === 2,
+    "lost prior backup",
+  );
+  await click("chooseCopy");
+  await unlock(true);
+  await status("Wrong password");
+  await unlock(true, newPassword);
+  await el("incomingSummary").filter({ hasText: "3 meals" }).waitFor();
+  await click("backupBack");
+  await click("driveRestore");
+  await el("backupList").selectOption({ index: 1 });
+  await click("chooseCopy");
+  await unlock(true);
+  await el("incomingSummary").filter({ hasText: "2 meals" }).waitFor();
+  await click("backupBack");
   await page.evaluate(() => (window.expired = true));
   await click("driveRestore");
   await status("expired");
@@ -266,7 +312,7 @@ async (page) => {
     await page.evaluate(
       () =>
         !JSON.stringify(localStorage).match(
-          /fake-token|only for testing|Test lunch/,
+          /fake-token|only for testing|replacement password|Test lunch/,
         ),
     ),
     "local storage leak",
