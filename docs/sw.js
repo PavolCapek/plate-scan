@@ -1,10 +1,13 @@
-const cache = "plate-scan-v2";
+const release = "2.0.0";
+const cache = "plate-scan-release-" + release;
 const assets = [
   "./",
   "./index.html",
   "./app.css",
   "./app.mjs",
   "./nutrition.mjs",
+  "./diary.mjs",
+  "./updates.mjs",
   "./icon.svg",
   "./bowl.svg",
   "./manifest.webmanifest",
@@ -13,35 +16,50 @@ const assets = [
   "./icon-512.png",
   "./prompt.txt",
 ];
-self.addEventListener("install", (e) =>
-  e.waitUntil(
-    caches
-      .open(cache)
-      .then((c) => c.addAll(assets))
-      .then(() => self.skipWaiting()),
+const urls = new Set(
+  assets.map((path) => new URL(path, self.registration.scope).href),
+);
+
+self.addEventListener("install", (event) =>
+  event.waitUntil(
+    (async () => {
+      // Fill a separate cache in one operation. Leave the working version intact on failure.
+      const next = await caches.open(cache);
+      await next.addAll(
+        [...urls].map((url) => new Request(url, { cache: "reload" })),
+      );
+      // The prototype has no update button. Activate its successor for the next navigation.
+      if (await caches.has("plate-scan-v2")) await self.skipWaiting();
+    })(),
   ),
 );
-self.addEventListener("activate", (e) =>
-  e.waitUntil(
+
+self.addEventListener("message", (event) => {
+  if (event.data === "INSTALL") event.waitUntil(self.skipWaiting());
+});
+self.addEventListener("activate", (event) =>
+  event.waitUntil(
     (async () => {
-      for (const key of await caches.keys())
-        if (key.startsWith("plate-scan-") && key !== cache)
-          await caches.delete(key);
+      for (const name of await caches.keys()) {
+        if (
+          name !== cache &&
+          (name === "plate-scan-v2" || name.startsWith("plate-scan-release-"))
+        )
+          await caches.delete(name);
+      }
       await self.clients.claim();
     })(),
   ),
 );
-self.addEventListener("fetch", (e) => {
-  if (
-    e.request.method !== "GET" ||
-    !assets.some(
-      (path) => new URL(path, self.registration.scope).href === e.request.url,
-    )
-  )
-    return;
-  e.respondWith(
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET" || !urls.has(event.request.url)) return;
+  event.respondWith(
     caches
       .open(cache)
-      .then(async (c) => (await c.match(e.request)) || fetch(e.request)),
+      .then(
+        async (current) =>
+          (await current.match(event.request)) || fetch(event.request),
+      ),
   );
 });

@@ -1,0 +1,135 @@
+async (page) => {
+  page.setDefaultTimeout(4000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  const check = (v, why) => {
+    if (!v) throw Error(why);
+  };
+  const button = (n) => page.getByRole("button", { name: n, exact: true });
+  const el = (id) => page.locator("#" + id);
+  const click = async (n) => button(n).click({ timeout: 3000 });
+  const wait = async (s) => page.locator(s).first().waitFor({ timeout: 3500 });
+  const meals = () => page.locator("#entries button");
+  const summary = async () => el("daily").innerText();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", {
+      configurable: true,
+      value: () => true,
+    });
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async () => {},
+    });
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { readText: async () => window.testResult },
+    });
+  });
+  await page.reload();
+  const scan = async (data) => {
+    await el("gallery").setInputFiles("docs/icon-512.png");
+    await click("Share photo");
+    const code = (await el("code").textContent()).split(" ")[1];
+    await page.evaluate((x) => (window.testResult = JSON.stringify(x)), {
+      ...data,
+      scan: code,
+    });
+    await click("Paste & review");
+  };
+  await click("Lunch plate");
+  check(await el("log").isHidden(), "sample must be isolated");
+  await click("New scan");
+  await scan({
+    kind: "plate",
+    name: "Test plate",
+    items: [
+      { name: "Chicken", g: 180, kcal: 297, protein: 56 },
+      { name: "Rice", g: 200, kcal: 260, protein: 5.4 },
+      { name: "Veg", g: 100, kcal: 45, protein: 2 },
+    ],
+  });
+  await click("Adjust total");
+  await page.getByRole("textbox", { name: "Food only g" }).fill("240");
+  await click("Apply weight");
+  await click("I ate half");
+  check(
+    (await el("amounts").innerText()).includes("151 kcal"),
+    "corrected half",
+  );
+  await click("I ate it all");
+  await click("Log meal");
+  await wait("#entries button");
+  check((await summary()).includes("301 kcal"), "logged adjusted full meal");
+  await page.reload();
+  await el("openHistory").click();
+  await wait("#entries button");
+  check((await meals().count()) === 1, "one saved after reload");
+  await meals().first().click();
+  await click("I ate half");
+  await click("Save changes");
+  await wait("#entries button");
+  check(
+    (await meals().count()) === 1 && (await summary()).includes("151 kcal"),
+    "edit in place",
+  );
+  await click("Back to scan");
+  await scan({
+    kind: "label",
+    name: "Test whey",
+    basis: 100,
+    unit: "g",
+    kcal: 390,
+    protein: 80,
+    sugar: 0,
+  });
+  await page.getByRole("textbox", { name: "Consumed g" }).fill("30");
+  await click("Log meal");
+  await wait("#entries button");
+  check(
+    (await meals().count()) === 2 && (await summary()).includes("268 kcal"),
+    "two entries",
+  );
+  await click("Back to scan");
+  await click("Saved foods");
+  await wait("#libraryList button");
+  await page.locator("#libraryList button").first().click();
+  await page.getByRole("textbox", { name: "Consumed g" }).fill("40");
+  await el("when").fill("2025-11-30T23:15");
+  await click("Log meal");
+  await wait("#entries button");
+  check((await summary()).includes("156 kcal"), "reuse recalculates");
+  await click("Next day");
+  await wait("#entries p");
+  check((await el("day").inputValue()) === "2025-12-01", "month boundary");
+  await click("Previous day");
+  await wait("#entries button");
+  check((await summary()).includes("32 g"), "earlier protein");
+  await meals().first().click();
+  await page.evaluate(() => {
+    window.confirm = () => true;
+  });
+  await click("Delete entry");
+  await wait("#entries p");
+  await click("Today");
+  await wait("#entries button");
+  check((await summary()).includes("268 kcal"), "other day not changed");
+  await click("Manual entry");
+  await el("entryName").fill("Milk");
+  await page.getByRole("textbox", { name: "Calories kcal" }).fill("120");
+  await click("Log meal");
+  await wait("#entries button");
+  check(
+    (await meals().count()) === 3 && (await summary()).includes("388 kcal"),
+    "manual log",
+  );
+  await page.setViewportSize({ width: 320, height: 680 });
+  check(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    "history overflow",
+  );
+  check(!errors.length, JSON.stringify(errors));
+  return { passed: true, errors, summary: await summary() };
+}

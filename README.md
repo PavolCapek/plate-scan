@@ -1,13 +1,21 @@
 # Plate Scan
 
-[Open Plate Scan](https://pavolcapek.github.io/plate-scan/) in iPhone Safari. This prototype turns one food photo into an editable nutrition review. It does not keep a diary. Try **Cheese label** or **Lunch plate** without connecting anything.
+[Open Plate Scan](https://pavolcapek.github.io/plate-scan/) in iPhone Safari. Scan a plate or product label, correct the portion and tap **Log meal**. Try **Cheese label** or **Lunch plate** without connecting anything. Samples stay out of history.
 
 ## First scan
 
 1. In Safari, use Share → Add to Home Screen. Open **Setup** in Plate Scan.
 2. Connect your ChatGPT account in Apple Intelligence & Siri. Download [Scan food](https://pavolcapek.github.io/plate-scan/Scan%20food.shortcut) and open it from Files. Review the two actions and add the Shortcut. Use Model should use ChatGPT and Copy to Clipboard should have Local Only enabled. Setup also includes manual construction instructions.
 3. Photograph a nutrition panel or a plate. Tap **Share photo**, choose **Scan food**, then wait for the Shortcut to finish. Tap **Paste & review** and allow paste if prompted.
-4. For packaged food, enter the amount consumed in the displayed unit. For a plate, check the suggested weights. Expand an item to correct its nutrient values. **New scan** clears the current review.
+4. For packaged food, enter the amount consumed in the displayed unit. For a plate, correct the weights of the food in the photo first. **Adjust total** scales the weights proportionally to the food weight you enter. **I ate it all** counts these weights once. **I ate half** counts half of every item. Use **Edit values** to correct nutrition at the original reference weight.
+5. Check the name and date, then tap **Log meal**. **New scan** discards the review.
+
+## Diary and updates
+
+- Tap **History** on the home screen. Pick a date, move between days or select an earlier day from the list. Tap a meal to edit its amounts, change its date or delete it. Missing nutrients appear as a dash. An asterisk marks a partial sum.
+- Use **Manual entry** to backfill a meal. **Saved foods** reuses the most recent logged label with each product name. A new serving does not change past entries.
+- Use **Setup → Check for updates** or tap **Update now** when offered. Finish any scan or edit first. On the first upgrade from the prototype, open it online, wait for the download, then close and reopen from the Home Screen. The existing Shortcut is compatible.
+- Meals are stored in IndexedDB in the installed app or browser on this device. Use the same Home Screen app consistently. Removing the app or clearing site data can erase the log. There is no account sync. Reviews from the original prototype were never stored.
 
 ## What to check on the phone
 

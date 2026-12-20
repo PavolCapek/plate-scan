@@ -1,19 +1,21 @@
 # Plate Scan
 
-## Scope and next decision
+## Current scope
 
-The first milestone is an iPhone PWA and Apple Shortcut for testing a single package or plate with an existing ChatGPT Plus account. No Pi, always-on Mac or paid API fallback. Evaluate the live workflow on an iPhone 18 Pro before building the full tracker. See README for the phone test.
+Version 2.0.0 adds local logging and nutrition history to the iPhone photo scanner. The existing Scan food Shortcut, ChatGPT Plus integration and English iPhone settings remain compatible. The PWA has no server for meals or photos. No Pi or paid API is needed. See README for the user flow.
 
-The later app should keep the diary on the phone, remember confirmed packaged products, support Slovak, Czech, English and German labels, and calculate daily targets from a profile. Track calories, protein, carbs, fat, fibre, total sugar and saturated fat. Do not equate total sugar with free sugar. The prototype deliberately discards reviews.
+The original prototype discarded all reviews. The user reports that half was closer on several meals. There are no historical scans to diagnose. The app preserves the AI estimate and lets users correct item weights or scale the whole meal to a known weight before separately selecting how much they ate. Never apply a blanket correction without measured evidence.
 
-## Code and publication
+## Implementation and release
 
-- Static ES modules in docs/ run without a build. GitHub Pages serves main /docs at https://pavolcapek.github.io/plate-scan/. Keep photos and user data out of this public repository.
-- docs/app.mjs handles capture, JPEG preparation, Web Share, explicit paste and review. docs/nutrition.mjs validates the response, checks the six-digit scan reference and scales nutrients. Missing values remain unknown. Update the cache version in docs/sw.js after asset changes.
-- docs/prompt.txt is embedded by tools/shortcut.py into docs/Scan food.shortcut. Regenerate on macOS with python3 tools/shortcut.py after changes, then reimport the signed file on iPhone. The two actions use ChatGPT and copy text. The manual setup in the page is a fallback. No personal authentication belongs in the Shortcut.
+- GitHub Pages serves main /docs over HTTPS at https://pavolcapek.github.io/plate-scan/. No build. Keep all personal records out of this public repository.
+- docs/app.mjs manages scanning, review, logging and browsing. docs/nutrition.mjs validates the six-digit scan reference and scales original nutrient values. Unknown nutrients stay unknown. docs/diary.mjs stores meal snapshots in IndexedDB plate-scan-diary v1 using local calendar dates. Saved products come from the most recent logged label per name. There is no photo storage, sync or backup.
+- docs/updates.mjs and docs/sw.js must have the same new version for every app release. The worker installs a complete new cache, offers activation in Setup or the update banner, and keeps IndexedDB separate. The original plate-scan-v2 cache gets a one-time automatic migration. Do not remove the Home Screen app to update.
+- docs/prompt.txt is embedded by tools/shortcut.py into docs/Scan food.shortcut. Regenerate on macOS only when changing the Shortcut, then reimport it on iPhone. The prompt requests labels in Slovak, Czech, English and German.
+- Profile-based targets remain future scope. Track kcal, protein, carbs, fat, fibre, total sugar and saturated fat. Do not equate total and free sugars.
 
 ## Verification
 
-Run node --test tests/*.test.mjs and python3 -m http.server 8726 --bind 127.0.0.1 --directory docs. With Playwright CLI open to that URL, use playwright-cli run-code --filename=tests/browser.js from the repository root in a fresh session. The smoke check substitutes browser share and clipboard functions and uses an icon as an image. Use a fresh session for real sharing.
+Run node --test tests/*.test.mjs and python3 -m http.server 8735 --bind 127.0.0.1 --directory docs. From the repository root, run playwright-cli run-code --filename=tests/browser.js and tests/history.js separately in fresh isolated browser sessions. These tests substitute the share and clipboard functions and use synthetic meals. Never run the history test in a real user session.
 
-The calculation tests and simulated Chrome and WebKit workflows passed locally. macOS signed the Shortcut. Physical import, the ChatGPT extension, recognition, permission prompts and return to the installed PWA require an iPhone test. Signing does not prove that the actions will execute as intended.
+Local checks passed in Chrome and WebKit. Simulated WebKit upgrades from the prototype and between two diary releases preserved logged data and protected a pending edit. Physical iPhone update behaviour and real food accuracy remain unverified.

@@ -73,7 +73,7 @@ async (page) => {
   await button("New scan").click();
   await button("Lunch plate").click();
   check(await page.getByText("602 kcal").isVisible(), "full plate");
-  await button("Half plate").click();
+  await button("I ate half").click();
   check(await page.getByText("301 kcal").isVisible(), "half plate");
   await page.setViewportSize({ width: 320, height: 680 });
   check(

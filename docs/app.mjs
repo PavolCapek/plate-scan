@@ -1,4 +1,17 @@
-import { fields, keys, quantity, parseScan, totals } from "./nutrition.mjs";
+import { fields, keys, quantity, parseScan } from "./nutrition.mjs";
+
+import {
+  dayTotals,
+  eaten,
+  localTime,
+  listMeals,
+  portionTotals,
+  removeMeal,
+  rescale,
+  saveMeal,
+  shiftDay,
+} from "./diary.mjs";
+import { setupUpdates } from "./updates.mjs";
 
 const $ = (id) => document.getElementById(id);
 const make = (tag, text, cls) => {
@@ -84,13 +97,19 @@ function clearPhoto() {
   $("paste").value = "";
   $("manual").hidden = true;
 }
+let writing = false;
 function reset() {
+  if (writing) return;
+  $("log").onclick = $("deleteMeal").onclick = null;
+  $("entryName").value = "";
+  $("discard").onclick = reset;
   clearPhoto();
   $("portion").replaceChildren();
   $("amounts").replaceChildren();
   $("foodName").textContent = "";
   $("edit").onclick = null;
   show("start");
+  refreshToday();
 }
 document
   .querySelectorAll(".reset,#home")
@@ -234,7 +253,7 @@ function receive(text, scan) {
   if (!scan || scan !== pending) return;
   try {
     const data = parseScan(text, scan.id);
-    review(data, Math.round((Date.now() - scan.started) / 1000));
+    review(data, { seconds: Math.round((Date.now() - scan.started) / 1000) });
   } catch (error) {
     message(error.message);
   }
@@ -257,6 +276,7 @@ for (const name of Object.keys(samples)) {
   $(name).onclick = () =>
     review(
       parseScan(JSON.stringify({ ...samples[name], scan: "sample" }), "sample"),
+      { sample: true },
     );
 }
 
@@ -273,129 +293,270 @@ function numberRow(name, unit, value, callback) {
   label.append(make("span", name), wrap);
   return { label, input };
 }
-function review(food, seconds) {
+function displayValue(key, n) {
+  if (n == null) return "—";
+  return key === "kcal"
+    ? Math.round(n) + " kcal"
+    : Math.round(n * 10) / 10 + " g";
+}
+function renderValues(target, values, partial = []) {
+  target.replaceChildren();
+  for (const key of keys) {
+    const row = make("div", null, "row");
+    row.append(
+      make("span", fields[key]),
+      make(
+        "b",
+        displayValue(key, values[key]) + (partial.includes(key) ? " *" : ""),
+      ),
+    );
+    target.append(row);
+  }
+  if (partial.length)
+    target.append(
+      make("small", "* Only meals with known values are included.", "note"),
+    );
+  if (keys.some((k) => values[k] === null))
+    target.append(make("small", "— means a value was unavailable.", "note"));
+}
+
+function review(
+  food,
+  { sample = false, seconds, entry, when = localTime(), saved = false } = {},
+) {
   clearPhoto();
-  const packaged = food.kind === "label";
-  const portion = $("portion");
-  const summary = $("amounts");
-  const rows = packaged ? [food] : food.items;
-  const amounts = rows.map((row) => row.g ?? row.basis);
-  const controls = [];
-  const presets = [];
-  const editors = [];
+  const packaged = food.kind === "label",
+    plate = food.kind === "plate";
+  const portion = $("portion"),
+    summary = $("amounts");
+  const rows = plate ? food.items : [food];
+  let share = entry?.share ?? 1;
+  const weights = entry?.weights.slice() ?? rows.map((r) => r.g ?? r.basis);
+  const controls = [],
+    presets = [],
+    editors = [];
+  const id = entry?.id ?? crypto.randomUUID();
+  const source = packaged
+    ? "Nutrition label"
+    : plate
+      ? "Plate estimate"
+      : "Manual entry";
   $("source").textContent =
-    (seconds == null ? "Sample · " : "") +
-    (packaged ? "Nutrition label" : "Plate estimate");
+    (sample ? "Sample · " : entry ? "Edit · " : saved ? "Saved · " : "") +
+    source;
   $("foodName").textContent = food.name;
-  $("elapsed").textContent =
-    seconds == null
-      ? "Example values · No AI request"
-      : seconds + " s from photo selection to review";
+  $("elapsed").textContent = sample
+    ? "Example values · No AI request"
+    : seconds != null
+      ? seconds + " s from photo selection to review"
+      : "";
+  $("entryName").value = food.name;
+  $("when").value = entry?.when ?? when;
+  $("logControls").hidden = sample;
+  $("deleteMeal").hidden = !entry;
+  $("log").textContent = entry ? "Save changes" : "Log meal";
+  $("discard").textContent =
+    entry || food.kind === "manual" ? "Cancel" : "New scan";
+  $("discard").onclick = entry
+    ? () => {
+        reset();
+        openDay(entry.when.slice(0, 10));
+      }
+    : reset;
+  $("edit").hidden = food.kind === "manual";
+  $("edit").textContent = "Edit values";
+  $("edit").setAttribute("aria-expanded", "false");
+  $("summary").hidden = food.kind === "manual";
+  $("entryName").placeholder = "Meal";
   portion.replaceChildren(
-    make("h2", packaged ? "How much did you have?" : "Whole plate"),
-  );
-  portion.append(
     make(
-      "span",
+      "h2",
       packaged
-        ? "Label values per " +
-            food.basis +
-            " " +
-            food.unit +
-            (food.pack ? " · " + food.pack + " " + food.unit + " pack" : "")
-        : "Adjust any estimated serving below.",
-      "note",
+        ? "How much did you have?"
+        : plate
+          ? "Food in the photo"
+          : "Nutrition for this serving",
     ),
   );
+  if (packaged)
+    portion.append(
+      make(
+        "span",
+        "Label values per " +
+          food.basis +
+          " " +
+          food.unit +
+          (food.pack ? " · " + food.pack + " " + food.unit + " pack" : ""),
+        "note",
+      ),
+    );
+  if (plate)
+    portion.append(
+      make(
+        "span",
+        "Correct the estimated grams for the whole meal before choosing how much you ate.",
+        "note",
+      ),
+    );
+
+  const eatenNote = make("div", null, "eaten");
+  const weightText = make("span");
+  let result;
   function update() {
-    summary.replaceChildren();
-    for (const { button, values } of presets) {
-      button.setAttribute(
-        "aria-pressed",
-        String(
-          values.every((v, i) => pretty(v) === pretty(quantity(amounts[i]))),
-        ),
-      );
+    result = null;
+    $("log").disabled = true;
+    for (const { button, active } of presets)
+      button.setAttribute("aria-pressed", String(active()));
+    const totalWeight = weights.reduce((n, w) => n + quantity(w), 0);
+    weightText.textContent = Number.isFinite(totalWeight)
+      ? pretty(totalWeight) + " g total"
+      : "Check weights";
+    if (plate) {
+      const total = eaten(food, weights, share).reduce((a, b) => a + b, 0);
+      eatenNote.textContent = Number.isFinite(total)
+        ? "Counting " +
+          pretty(total) +
+          " g · " +
+          (share === 1 ? "All the food shown" : "Half of each food shown")
+        : "Check the weights.";
     }
-    let result;
     try {
-      result = totals(food, amounts);
-      if (keys.some((k) => result[k] !== null && !Number.isFinite(result[k])))
-        throw Error();
+      const calculated = portionTotals(food, weights, share);
+      if (keys.every((k) => calculated[k] == null)) throw Error();
+      result = calculated;
     } catch {
-      summary.append(
+      summary.replaceChildren(
         make(
           "p",
-          "Check the amounts and nutrient values. Portions must be greater than zero.",
+          food.kind === "manual"
+            ? "Enter at least one nutrient value."
+            : "Check your amounts and nutrient values.",
         ),
       );
       return;
     }
-    for (const key of keys) {
-      const row = make("div", null, "row");
-      const n = result[key];
-      const unit = key === "kcal" ? " kcal" : " g";
-      const value =
-        n === null
-          ? "—"
-          : (key === "kcal" ? Math.round(n) : Math.round(n * 10) / 10) + unit;
-      row.append(make("span", fields[key]), make("b", value));
-      summary.append(row);
+    $("log").disabled =
+      writing ||
+      Boolean(portion.querySelector(".weighed:not([hidden]) input")?.value);
+    renderValues(summary, result);
+  }
+  function setWeights(values) {
+    values.forEach((v, i) => {
+      controls[i].value = pretty(v);
+      weights[i] = v;
+    });
+    update();
+  }
+  if (plate || packaged)
+    for (const [i, row] of rows.entries()) {
+      const control = numberRow(
+        packaged ? "Consumed" : row.name,
+        food.unit ?? "g",
+        weights[i],
+        (v) => {
+          weights[i] = v;
+          update();
+        },
+      );
+      controls.push(control.input);
+      portion.append(control.label);
     }
-    if (keys.some((k) => result[k] === null))
-      summary.append(make("small", "— means at least one value was missing."));
-  }
-  for (const [i, row] of rows.entries()) {
-    const control = numberRow(
-      packaged ? "Consumed" : row.name,
-      food.unit ?? "g",
-      amounts[i],
-      (v) => {
-        amounts[i] = v;
-        update();
-      },
-    );
-    controls.push(control.input);
-    portion.append(control.label);
-  }
   const group = make("div", null, "pair");
-  function preset(text, values) {
+  function preset(text, active, apply) {
     const button = make("button", text);
-    button.onclick = () => {
-      values.forEach((v, i) => {
-        controls[i].value = pretty(v);
-        amounts[i] = v;
-      });
-      update();
-    };
+    button.onclick = apply;
     group.append(button);
-    presets.push({ button, values });
+    presets.push({ button, active });
   }
   if (packaged && food.pack) {
-    preset("¼ pack", [food.pack / 4]);
-    preset("½ pack", [food.pack / 2]);
-    preset("Full pack", [food.pack]);
-  } else if (!packaged) {
-    preset(
-      "Half plate",
-      rows.map((r) => r.g / 2),
-    );
-    preset(
-      "Full plate",
-      rows.map((r) => r.g),
-    );
+    for (const [name, ratio] of [
+      ["¼ pack", 0.25],
+      ["½ pack", 0.5],
+      ["Full pack", 1],
+    ]) {
+      const size = food.pack * ratio;
+      preset(
+        name,
+        () => quantity(weights[0]) === size,
+        () => setWeights([size]),
+      );
+    }
+    portion.append(group);
   }
-  if (presets.length) portion.append(group);
-  for (const row of rows) {
-    const details = make("details");
-    details.append(
+  if (plate) {
+    const line = make("div", null, "between weightLine");
+    const change = make("button", "Adjust total");
+    const form = make("div", null, "weighed");
+    const input = numberRow("Food only", "g", null, () => {});
+    const apply = make("button", "Apply weight");
+    const restore = make("button", "Reset estimates");
+    const choices = make("div", null, "between");
+    choices.append(apply, restore);
+    form.append(
+      input.label,
       make(
-        "summary",
-        packaged
-          ? "Values per " + food.basis + " " + food.unit
-          : row.name + " · per " + row.g + " g",
+        "span",
+        "This scales each food in proportion. Exclude the dish.",
+        "note",
       ),
+      choices,
     );
+    form.hidden = true;
+    change.onclick = () => {
+      form.hidden = !form.hidden;
+      change.textContent = form.hidden ? "Adjust total" : "Close";
+      if (!form.hidden) {
+        input.input.value = "";
+        input.input.focus();
+      }
+      update();
+    };
+    input.input.addEventListener("input", update);
+    apply.onclick = () => {
+      try {
+        setWeights(rescale(weights, input.input.value));
+        change.click();
+        message();
+      } catch (error) {
+        message(error.message);
+      }
+    };
+    restore.onclick = () => {
+      setWeights(rows.map((r) => r.g));
+      change.click();
+      message();
+    };
+    line.append(weightText, change);
+    portion.append(line, form, make("h2", "How much did you eat?"));
+    for (const [name, part] of [
+      ["I ate it all", 1],
+      ["I ate half", 0.5],
+    ]) {
+      preset(
+        name,
+        () => share === part,
+        () => {
+          share = part;
+          update();
+        },
+      );
+    }
+    portion.append(group, eatenNote);
+  }
+  for (const row of rows) {
+    const box = make(food.kind === "manual" ? "div" : "details");
+    if (food.kind !== "manual") {
+      box.hidden = true;
+      box.append(
+        make(
+          "summary",
+          packaged
+            ? "Values per " + food.basis + " " + food.unit
+            : row.name + " · values per " + row.g + " g",
+        ),
+      );
+      editors.push(box);
+    }
     for (const key of keys) {
       const { label } = numberRow(
         fields[key],
@@ -406,19 +567,238 @@ function review(food, seconds) {
           update();
         },
       );
-      details.append(label);
+      box.append(label);
     }
-    portion.append(details);
-    editors.push(details);
+    portion.append(box);
   }
   $("edit").onclick = () => {
-    editors[0].open = true;
-    editors[0].scrollIntoView({ block: "start" });
+    if (!editors.length) return;
+    const expand = editors[0].hidden;
+    for (const editor of editors) editor.hidden = !expand;
+    $("edit").setAttribute("aria-expanded", String(expand));
+    $("edit").textContent = expand ? "Done" : "Edit values";
+    if (expand) {
+      editors[0].open = true;
+      editors[0].scrollIntoView({ block: "start" });
+    }
   };
+  async function commit(deleting) {
+    if (writing || sample || (!deleting && (!result || $("log").disabled)))
+      return;
+    if (screen !== "review") return;
+    if (
+      deleting &&
+      (!entry || !confirm("Delete this entry from your history?"))
+    )
+      return;
+    const date = $("when").value;
+    if (!deleting && !$("when").reportValidity()) return;
+    const record = {
+      id,
+      created: entry?.created ?? Date.now(),
+      when: date,
+      food: { ...food, name: $("entryName").value.trim() || food.name },
+      weights: weights.map(quantity),
+      share,
+      values: result,
+    };
+    writing = true;
+    $("logControls").inert = true;
+    try {
+      if (deleting) await removeMeal(id);
+      else await saveMeal(record);
+    } catch {
+      message(
+        "Couldn’t save your changes on this device. Check available storage and try again.",
+      );
+      return;
+    } finally {
+      writing = false;
+      $("logControls").inert = false;
+      update();
+    }
+    reset();
+    await openDay((deleting ? entry.when : date).slice(0, 10));
+  }
+  $("log").onclick = () => commit(false);
+  $("deleteMeal").onclick = () => commit(true);
   update();
   show("review");
 }
-if ("serviceWorker" in navigator)
-  navigator.serviceWorker.register("./sw.js").catch(() => {
-    message("Offline setup failed. You can keep testing online.");
+
+const today = () => localTime().slice(0, 10);
+function dateLabel(day) {
+  if (day === today()) return "Today";
+  if (day === shiftDay(today(), -1)) return "Yesterday";
+  return new Date(day + "T12:00").toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
   });
+}
+function listButton(name, detail, end, action) {
+  const button = make("button", null, "listItem");
+  const label = make("span");
+  label.append(make("strong", name), make("small", detail));
+  button.append(label, make("span", end, "end"));
+  button.onclick = action;
+  return button;
+}
+function calorieText(rows) {
+  const { values, partial } = dayTotals(rows);
+  return (
+    displayValue("kcal", values.kcal) + (partial.includes("kcal") ? " *" : "")
+  );
+}
+function serving(entry) {
+  const { food, weights, share } = entry;
+  if (food.kind === "manual") return "Manual entry";
+  const total = eaten(food, weights, share).reduce((a, b) => a + b, 0);
+  return (
+    pretty(total) +
+    " " +
+    (food.unit ?? "g") +
+    (food.kind === "plate" ? (share === 1 ? " · All" : " · Half") : "")
+  );
+}
+function manual(when) {
+  review(
+    {
+      kind: "manual",
+      name: "Meal",
+      basis: 1,
+      values: Object.fromEntries(keys.map((k) => [k, null])),
+    },
+    { when },
+  );
+  $("entryName").value = "";
+}
+$("manualAdd").onclick = () => manual(localTime());
+$("pastAdd").onclick = () => manual($("day").value + localTime().slice(10));
+$("openHistory").onclick = () => openDay(today());
+$("today").onclick = () => openDay(today());
+$("prev").onclick = () => openDay(shiftDay($("day").value, -1));
+$("next").onclick = () => openDay(shiftDay($("day").value, 1));
+$("day").onchange = () => openDay($("day").value || today());
+
+async function refreshToday() {
+  try {
+    const rows = (await listMeals()).filter(
+      (e) => e.when.slice(0, 10) === today(),
+    );
+    $("todayKcal").textContent = rows.length
+      ? calorieText(rows) +
+        " · " +
+        rows.length +
+        (rows.length === 1 ? " meal" : " meals")
+      : "No meals yet";
+  } catch {
+    $("todayKcal").textContent = "Log unavailable";
+  }
+}
+let loadId = 0;
+async function openDay(day) {
+  const ticket = ++loadId;
+  $("day").value = day;
+  $("entries").replaceChildren();
+  $("otherDays").replaceChildren();
+  $("daily").replaceChildren();
+  $("mealHeading").textContent =
+    day === today() ? "Today’s meals" : dateLabel(day);
+  $("today").hidden = day === today();
+  show("history");
+  try {
+    const all = await listMeals();
+    if (ticket !== loadId || screen !== "history") return;
+    const groups = new Map();
+    for (const entry of all) {
+      const date = entry.when.slice(0, 10);
+      if (!groups.has(date)) groups.set(date, []);
+      groups.get(date).push(entry);
+    }
+    const rows = groups.get(day) || [];
+    if (!rows.length)
+      $("entries").append(make("p", "No meals logged for this day."));
+    else {
+      const { values, partial } = dayTotals(rows);
+      const card = make("div", null, "panel breakdown");
+      renderValues(card, values, partial);
+      $("daily").append(card);
+      for (const row of rows) {
+        $("entries").append(
+          listButton(
+            row.food.name,
+            row.when.slice(11, 16) + " · " + serving(row),
+            displayValue("kcal", row.values.kcal),
+            () => review(structuredClone(row.food), { entry: row }),
+          ),
+        );
+      }
+    }
+    groups.delete(day);
+    if (groups.size) $("otherDays").append(make("h2", "Other days"));
+    for (const [date, meals] of groups) {
+      $("otherDays").append(
+        listButton(
+          dateLabel(date),
+          meals.length + (meals.length === 1 ? " meal" : " meals"),
+          calorieText(meals),
+          () => openDay(date),
+        ),
+      );
+    }
+  } catch {
+    message("Couldn’t open history. Check that site storage is enabled.");
+  }
+}
+$("products").onclick = async () => {
+  show("library");
+  $("search").value = "";
+  const list = $("libraryList");
+  list.replaceChildren();
+  try {
+    const products = new Map();
+    for (const { food } of await listMeals()) {
+      const key = food.name.toLocaleLowerCase();
+      if (food.kind === "label" && !products.has(key)) products.set(key, food);
+    }
+    function render() {
+      list.replaceChildren();
+      for (const [name, food] of products) {
+        if (!name.includes($("search").value.trim().toLocaleLowerCase()))
+          continue;
+        list.append(
+          listButton(
+            food.name,
+            "Per " + food.basis + " " + food.unit,
+            displayValue("kcal", food.values.kcal),
+            () => review(structuredClone(food), { saved: true }),
+          ),
+        );
+      }
+      if (!list.children.length)
+        list.append(
+          make(
+            "p",
+            products.size
+              ? "No matching foods."
+              : "Log a nutrition label to see it here.",
+          ),
+        );
+    }
+    $("search").oninput = render;
+    render();
+  } catch {
+    message("Couldn’t open saved foods.");
+  }
+};
+refreshToday();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  if (screen === "start") refreshToday();
+  if (screen === "history") openDay($("day").value);
+});
+setupUpdates(
+  () => !pending && !writing && screen !== "send" && screen !== "review",
+);

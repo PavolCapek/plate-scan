@@ -94,14 +94,18 @@ export function parseScan(text, id) {
   );
 }
 export function totals(food, amounts) {
-  const rows = food.kind === "label" ? [food] : food.items;
+  const rows = food.kind === "plate" ? food.items : [food];
+  let used = false;
   const result = Object.fromEntries(keys.map((k) => [k, 0]));
   for (const [index, row] of rows.entries()) {
+    if (food.kind === "plate" && quantity(amounts[index]) === 0) continue;
+    used = true;
     const ratio = positive(amounts[index]) / (row.g ?? row.basis);
     for (const key of keys) {
       if (row.values[key] == null) result[key] = null;
       else if (result[key] !== null) result[key] += row.values[key] * ratio;
     }
   }
+  if (!used) throw Error("Enter at least one portion.");
   return result;
 }

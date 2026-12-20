@@ -55,8 +55,21 @@
           <svg><use href="#help" /></svg>Setup
         </button>
       </header>
+      <aside class="notice" id="updateNotice" hidden>
+        <span id="updateInfo"></span
+        ><button id="installUpdate">Update now</button>
+      </aside>
       <div id="status" role="status" hidden></div>
       <section id="start">
+        <button id="openHistory" class="today">
+          <span
+            ><span class="eyebrow">Today</span
+            ><strong id="todayKcal">Food log</strong></span
+          >
+          <span class="historyLink"
+            >History <svg><use href="#arrow" /></svg
+          ></span>
+        </button>
         <div class="hero">
           <img src="bowl.svg" alt="" width="320" height="238" />
         </div>
@@ -71,6 +84,14 @@
         <button class="secondary" id="choose">
           <svg><use href="#image" /></svg>Choose from photos
         </button>
+        <div class="pair actions">
+          <button id="products">
+            Saved foods <svg><use href="#arrow" /></svg>
+          </button>
+          <button id="manualAdd">
+            Manual entry <svg><use href="#arrow" /></svg>
+          </button>
+        </div>
         <div class="examples">
           <h2>Try a sample</h2>
           <div class="pair">
@@ -130,15 +151,71 @@
           </div>
           <div id="amounts" aria-live="polite"></div>
         </div>
-        <button class="primary reset">New scan</button>
+        <div id="logControls">
+          <label class="row"
+            >Name <input id="entryName" maxlength="100" autocomplete="off"
+          /></label>
+          <label class="row"
+            >Eaten at <input type="datetime-local" id="when" required
+          /></label>
+          <button id="log" class="primary">Log meal</button>
+          <button id="deleteMeal" class="danger" hidden>Delete entry</button>
+        </div>
+        <button id="discard" class="secondary reset">New scan</button>
+      </section>
+      <section id="history" hidden>
+        <div class="between">
+          <h1>History</h1>
+          <button class="reset">Back to scan</button>
+        </div>
+        <div class="dateNav">
+          <button id="prev" aria-label="Previous day">
+            <svg><use href="#arrow" /></svg>
+          </button>
+          <input type="date" id="day" aria-label="Diary date" required />
+          <button id="next" aria-label="Next day">
+            <svg><use href="#arrow" /></svg>
+          </button>
+        </div>
+        <div id="daily"></div>
+        <div class="between">
+          <h2 id="mealHeading">Meals</h2>
+          <button id="today">Today</button>
+        </div>
+        <div id="entries"></div>
+        <div class="pair actions">
+          <button class="reset">Scan food</button
+          ><button id="pastAdd">Manual entry</button>
+        </div>
+        <div id="otherDays"></div>
+      </section>
+      <section id="library" hidden>
+        <div class="between">
+          <h1>Saved foods</h1>
+          <button class="reset">Back to scan</button>
+        </div>
+        <p>Choose a previously logged product to enter another serving.</p>
+        <input
+          type="search"
+          id="search"
+          aria-label="Search saved foods"
+          placeholder="Search products"
+        />
+        <div id="libraryList"></div>
       </section>
       <noscript>Turn on JavaScript to use Plate Scan.</noscript>
     </main>
     <dialog id="instructions" aria-labelledby="setupTitle">
       <div class="between">
-        <h1 id="setupTitle">Set up scanning</h1>
+        <h1 id="setupTitle">Setup</h1>
         <button class="close" aria-label="Close setup">×</button>
       </div>
+      <div class="version">
+        <span id="version"></span>
+        <button id="checkUpdate">Check for updates</button>
+        <small id="updateStatus" role="status"></small>
+      </div>
+      <h2>Set up scanning</h2>
       <ol>
         <li>
           In Safari, tap Share and <strong>Add to Home Screen</strong>. Open
@@ -194,9 +271,10 @@
         <p>
           Only the photo you share goes to ChatGPT through Shortcuts. Sharing
           adds a six-digit code to match the response. The Shortcut replaces the
-          clipboard contents. Plate Scan keeps this review in memory until you
-          start over or reload. GitHub serves the app files. It receives no
-          photos or scan results.
+          clipboard contents. Logged entries stay in this browser or Home Screen
+          app on this device. Clearing its data can erase your history. Photos
+          are never saved in the diary. GitHub serves the app files. It receives
+          no photos or scan results.
         </p>
       </details>
     </dialog>

@@ -405,3 +405,277 @@ dialog > a + p {
     font-size: 13px;
   }
 }
+
+.today,
+.notice,
+.version,
+.dateNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.today {
+  width: 100%;
+  margin-bottom: 16px;
+  text-align: left;
+  background: #e6f0e2;
+  padding: 14px 16px;
+  border-radius: 17px;
+}
+.today .eyebrow {
+  display: block;
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+.today strong {
+  font-size: 18px;
+  letter-spacing: -0.45px;
+}
+.historyLink {
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  gap: 3px;
+}
+.historyLink svg {
+  width: 16px;
+}
+header {
+  margin-bottom: 14px;
+}
+.hero {
+  height: clamp(142px, 23svh, 212px);
+}
+#start h1 {
+  margin-top: 18px;
+}
+#start p {
+  margin-bottom: 16px;
+}
+.actions button {
+  justify-content: center;
+  text-align: center;
+}
+.examples {
+  margin-top: 18px;
+  padding-top: 14px;
+}
+#start .examples h2 {
+  color: var(--muted);
+  font-size: 15px;
+}
+.examples button {
+  border: 1px solid var(--line);
+  background: transparent;
+}
+#logControls {
+  margin: 18px 0;
+}
+#logControls input {
+  width: 70%;
+  min-width: 0;
+  flex-basis: 70%;
+  color: var(--ink);
+  text-align: left;
+}
+#log {
+  margin-top: 16px;
+}
+#logControls .danger {
+  color: #9d2d27;
+  width: 100%;
+  margin-top: 8px;
+}
+#review #discard {
+  font-size: 16px;
+}
+.weightLine {
+  margin: 10px 0 16px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 4px;
+}
+.weightLine button,
+.weighed button {
+  font-size: 14px;
+}
+.weightLine span,
+.eaten {
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+}
+.eaten {
+  margin-top: 14px;
+}
+.weighed {
+  background: #f4f6f1;
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin-bottom: 16px;
+}
+.weighed .row {
+  margin-top: 0;
+}
+
+#search {
+  width: 100%;
+  margin-bottom: 8px;
+}
+#library p {
+  margin: 10px 0 16px;
+}
+.dateNav {
+  margin: 14px 0;
+  background: #e6f0e2;
+  border-radius: 15px;
+  padding: 4px 6px;
+}
+.dateNav button {
+  width: 44px;
+  background: white;
+  border-radius: 12px;
+}
+#prev svg {
+  transform: rotate(180deg);
+}
+#day {
+  border: none;
+  background: none;
+  min-width: 0;
+  font-weight: 600;
+  max-width: 65%;
+  color: var(--green);
+  text-align: center;
+}
+#history .actions {
+  margin-top: 18px;
+}
+.breakdown .row:first-child {
+  margin: 0 0 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.breakdown .row:first-child b {
+  font-size: 24px;
+  color: var(--green);
+}
+.listItem {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.listItem strong {
+  display: block;
+  color: var(--ink);
+}
+.listItem small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  margin-top: 5px;
+}
+.listItem .end {
+  white-space: nowrap;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.listItem .end::after {
+  content: "›";
+  font-size: 20px;
+  margin-left: 10px;
+  color: var(--muted);
+}
+#otherDays {
+  margin-top: 32px;
+}
+#otherDays h2 {
+  margin-bottom: 6px;
+}
+.version,
+.notice {
+  font-size: 14px;
+  flex-wrap: wrap;
+  border-radius: 14px;
+  padding: 6px 12px;
+  color: var(--green);
+  background: #e6f0e2;
+  margin: 16px 0;
+}
+.version {
+  gap: 0 6px;
+}
+.version small:not(:empty) {
+  width: 100%;
+  padding-bottom: 8px;
+  font-size: 13px;
+}
+.notice button {
+  background: var(--green);
+  color: white;
+  border-radius: 10px;
+  padding: 0 12px;
+}
+.notice span {
+  flex: 1;
+}
+@media (max-width: 355px) {
+  .listItem {
+    font-size: 14px;
+  }
+  .today strong {
+    font-size: 16px;
+  }
+  .actions button {
+    padding-inline: 6px;
+  }
+}
+#amounts,
+.breakdown {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px 10px;
+}
+#amounts .row:first-child,
+.breakdown .row:first-child {
+  grid-column: 1/-1;
+  margin: 0;
+  padding: 0 0 10px;
+}
+#amounts .row:not(:first-child),
+.breakdown .row:not(:first-child) {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  align-items: end;
+  grid-template-rows: auto 1fr;
+}
+#amounts .row:not(:first-child) > span,
+.breakdown .row:not(:first-child) > span {
+  font-size: 13px;
+  color: var(--muted);
+}
+#amounts .row:not(:first-child) > b,
+.breakdown .row:not(:first-child) > b {
+  font-size: 16px;
+  white-space: normal;
+}
+#amounts small,
+.breakdown small {
+  grid-column: 1/-1;
+  margin: 0;
+}
+@media (max-width: 375px) {
+  #amounts,
+  .breakdown {
+    gap: 12px 6px;
+  }
+  #amounts .row:not(:first-child) > span,
+  .breakdown .row:not(:first-child) > span {
+    font-size: 12px;
+  }
+}
