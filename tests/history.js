@@ -42,7 +42,7 @@ async (page) => {
       ...data,
       scan: code,
     });
-    await click("Paste & review");
+    await click("Import result");
   };
   await click("Lunch plate");
   check(await el("log").isHidden(), "sample must be isolated");
@@ -56,10 +56,13 @@ async (page) => {
       { name: "Veg", g: 100, kcal: 45, protein: 2 },
     ],
   });
-  await click("Adjust total");
-  await page.getByRole("textbox", { name: "Food only g" }).fill("240");
-  await click("Apply weight");
-  await click("I ate half");
+  const adjust = async (grams) => {
+    await click("Adjust total");
+    await page.getByRole("textbox", { name: "Food only g" }).fill(grams);
+    await click("Apply weight");
+  };
+  await adjust("240");
+  await adjust("120");
   check(
     (await el("amounts").innerText()).includes("151 kcal"),
     "corrected half",
@@ -68,7 +71,7 @@ async (page) => {
   await el("saveNote")
     .getByText(/Saved to library/)
     .waitFor();
-  await click("I ate it all");
+  await click("Revert total");
   await click("Log meal");
   await wait("#entries button");
   check((await summary()).includes("301 kcal"), "logged adjusted full meal");
@@ -77,7 +80,7 @@ async (page) => {
   await wait("#entries button");
   check((await meals().count()) === 1, "one saved after reload");
   await meals().first().click();
-  await click("I ate half");
+  await adjust("120");
   await click("Save changes");
   await wait("#entries button");
   check(

@@ -324,7 +324,7 @@ async function sharePhoto(automatic) {
   if (pending !== scan) return;
   $("sendTitle").textContent = "Review the response";
   $("guide").textContent =
-    "When Scan food finishes, paste the result. To reopen the menu, tap Share photo.";
+    "When Scan food finishes, tap Import result. If your iPhone shows Paste, tap it to confirm.";
   $("forward").className = "secondary";
   $("import").className = "primary";
   $("send").insertBefore($("import"), $("forward"));
@@ -351,6 +351,10 @@ $("import").onclick = async () => {
     $("paste").placeholder = "Touch and hold, then select Paste";
   }
 };
+// A manual paste is already an explicit import. Validate its scan ID as usual.
+$("paste").oninput = (event) => {
+  if (event.inputType === "insertFromPaste") receive($("paste").value, pending);
+};
 $("read").onclick = () => receive($("paste").value, pending);
 for (const name of Object.keys(samples)) {
   $(name).onclick = () =>
@@ -360,18 +364,53 @@ for (const name of Object.keys(samples)) {
     );
 }
 
-function numberRow(name, unit, value, callback) {
-  const label = make("label", null, "row");
+let nextNumberId = 0;
+function numberRow(name, unit, value, callback, captionText = name) {
+  const label = make("div", null, "row numberRow");
+  const caption = make("label", captionText);
   const wrap = make("span", null, "unit");
+  const suffix = make("span", unit);
   const input = make("input");
+  input.id = caption.htmlFor = "number-" + ++nextNumberId;
+  caption.id = input.id + "-label";
+  suffix.id = input.id + "-unit";
+  if (captionText !== name) input.setAttribute("aria-label", name);
+  else input.setAttribute("aria-labelledby", caption.id + " " + suffix.id);
   input.inputMode = "decimal";
   input.autocomplete = "off";
-  input.value = value == null ? "" : pretty(value);
   input.placeholder = "—";
-  input.oninput = () => callback(input.value);
-  wrap.append(input, make("span", unit));
-  label.append(make("span", name), wrap);
-  return { label, input };
+  // A tap can position the caret after focus, especially on iOS.
+  input.onfocus = input.onclick = () => {
+    const text = input.value;
+    if (!text) return;
+    input.setSelectionRange(0, text.length);
+    requestAnimationFrame(() => {
+      if (document.activeElement === input && input.value === text)
+        input.setSelectionRange(0, text.length);
+    });
+  };
+  const undo = make("button", null, "revert");
+  undo.setAttribute("aria-label", "Revert " + name);
+  undo.innerHTML = '<svg aria-hidden="true"><use href="#undo"></use></svg>';
+  const format = (n) => (n == null ? "" : pretty(n));
+  function set(n, baseline = false) {
+    if (baseline) value = n;
+    input.value = format(n);
+    undo.hidden = input.value === format(value);
+  }
+  set(value);
+  input.oninput = () => {
+    undo.hidden = input.value === format(value);
+    callback(input.value);
+  };
+  undo.onclick = () => {
+    set(value);
+    // Keep unrounded weights from proportional adjustments.
+    callback(value == null ? "" : String(value));
+  };
+  wrap.append(input, suffix);
+  label.append(caption, undo, wrap);
+  return { label, input, set };
 }
 function displayValue(key, n) {
   if (n == null) return "—";
@@ -407,7 +446,13 @@ function amountText(n, unit) {
 }
 
 function referenceRow(food, onChange) {
-  const { label, input } = numberRow("Nutrition per", "", food.basis, change);
+  const { label, input, set } = numberRow(
+    "Nutrition per",
+    "",
+    food.basis,
+    change,
+    "Per",
+  );
   const unit = make("select");
   unit.setAttribute("aria-label", "Reference unit");
   for (const value of ["g", "ml", "bar", "scoop", "serving"])
@@ -418,7 +463,7 @@ function referenceRow(food, onChange) {
       ["bar", "scoop", "serving"].includes(unit.value) &&
       input.value === "100"
     )
-      input.value = "1";
+      set(1, true);
     change();
   };
   function change() {
@@ -452,9 +497,11 @@ function review(
   const portion = $("portion"),
     summary = $("amounts");
   const rows = plate ? food.items : [food];
-  let share = entry?.share ?? 1;
-  const weights =
-    entry?.weights.slice() ?? rows.map((r) => r.g ?? r.usual ?? r.basis);
+  // Older plates stored the pictured weights and a separate eaten fraction.
+  // Edit and save the consumed grams, applying that fraction just once.
+  const weights = entry
+    ? eaten(food, entry.weights, entry.share)
+    : rows.map((r) => r.g ?? r.usual ?? r.basis);
   const controls = [],
     presets = [],
     editors = [];
@@ -514,7 +561,7 @@ function review(
       packaged
         ? "How much did you have?"
         : plate
-          ? "Food in the photo"
+          ? "Amount eaten"
           : "Nutrition",
     ),
   );
@@ -530,11 +577,7 @@ function review(
     );
   if (plate)
     portion.append(
-      make(
-        "span",
-        "Correct the estimated grams for the whole meal before choosing how much you ate.",
-        "note",
-      ),
+      make("span", "Edit each food or adjust the total weight.", "note"),
     );
 
   const usual = editor
@@ -548,7 +591,7 @@ function review(
         weights[0] = basis;
         if (usual) {
           const unit = usual.label.querySelector(".unit span");
-          if (unit.textContent !== food.unit) usual.input.value = "";
+          if (unit.textContent !== food.unit) usual.set(null, true);
           unit.textContent = food.unit;
           usual.label.hidden = !["g", "ml"].includes(food.unit);
         }
@@ -564,7 +607,6 @@ function review(
         ),
       );
   }
-  const eatenNote = make("div", null, "eaten");
   const weightText = make("span");
   let result;
   $("entryName").oninput = () => ($("saveNote").textContent = "");
@@ -578,17 +620,8 @@ function review(
     weightText.textContent = Number.isFinite(totalWeight)
       ? pretty(totalWeight) + " g total"
       : "Check weights";
-    if (plate) {
-      const total = eaten(food, weights, share).reduce((a, b) => a + b, 0);
-      eatenNote.textContent = Number.isFinite(total)
-        ? "Counting " +
-          pretty(total) +
-          " g · " +
-          (share === 1 ? "All the food shown" : "Half of each food shown")
-        : "Check the weights.";
-    }
     try {
-      const calculated = portionTotals(food, weights, share);
+      const calculated = portionTotals(food, weights, 1);
       if (keys.every((k) => calculated[k] == null)) throw Error();
       result = calculated;
     } catch {
@@ -603,13 +636,12 @@ function review(
       return;
     }
     $("log").disabled = $("saveFood").disabled =
-      writing ||
-      Boolean(portion.querySelector(".weighed:not([hidden]) input")?.value);
+      writing || Boolean(portion.querySelector(".weighed:not([hidden])"));
     renderValues(summary, result);
   }
   function setWeights(values) {
     values.forEach((v, i) => {
-      controls[i].value = pretty(v);
+      controls[i].set(v, plate);
       weights[i] = v;
     });
     update();
@@ -625,8 +657,7 @@ function review(
           update();
         },
       );
-      if (saved) control.input.onfocus = () => control.input.select();
-      controls.push(control.input);
+      controls.push(control);
       portion.append(control.label);
     }
   const group = make("div", null, "pair");
@@ -668,61 +699,59 @@ function review(
     const line = make("div", null, "between weightLine");
     const change = make("button", "Adjust total");
     const form = make("div", null, "weighed");
-    const input = numberRow("Food only", "g", null, () => {});
+    const input = numberRow("Food only", "g", null, update);
     const apply = make("button", "Apply weight");
     const restore = make("button", "Reset estimates");
+    const revertTotal = make("button", "Revert total");
+    revertTotal.hidden = true;
     const choices = make("div", null, "between");
     choices.append(apply, restore);
     form.append(
       input.label,
       make(
         "span",
-        "This scales each food in proportion. Exclude the dish.",
+        "Enter the weight you ate, excluding the dish. Each food scales proportionally.",
         "note",
       ),
       choices,
     );
     form.hidden = true;
-    change.onclick = () => {
-      form.hidden = !form.hidden;
-      change.textContent = form.hidden ? "Adjust total" : "Close";
-      if (!form.hidden) {
-        input.input.value = "";
+    let previous;
+    function toggle(open) {
+      form.hidden = !open;
+      change.textContent = open ? "Close" : "Adjust total";
+      revertTotal.hidden = open || !previous;
+      if (open) {
+        const total = weights.reduce((sum, n) => sum + quantity(n), 0);
+        input.set(Number.isFinite(total) ? total : null, true);
         input.input.focus();
       }
+      message();
       update();
-    };
-    input.input.addEventListener("input", update);
+    }
+    change.onclick = () => toggle(form.hidden);
+    function replace(values) {
+      const before = weights.map(quantity);
+      previous = before.every(Number.isFinite) ? before : null;
+      setWeights(values);
+      toggle(false);
+    }
     apply.onclick = () => {
       try {
-        setWeights(rescale(weights, input.input.value));
-        change.click();
-        message();
+        replace(rescale(weights, input.input.value));
       } catch (error) {
         message(error.message);
       }
     };
-    restore.onclick = () => {
-      setWeights(rows.map((r) => r.g));
-      change.click();
+    restore.onclick = () => replace(rows.map((r) => r.g));
+    revertTotal.onclick = () => {
+      setWeights(previous);
+      previous = null;
+      revertTotal.hidden = true;
       message();
     };
-    line.append(weightText, change);
-    portion.append(line, form, make("h2", "How much did you eat?"));
-    for (const [name, part] of [
-      ["I ate it all", 1],
-      ["I ate half", 0.5],
-    ]) {
-      preset(
-        name,
-        () => share === part,
-        () => {
-          share = part;
-          update();
-        },
-      );
-    }
-    portion.append(group, eatenNote);
+    line.append(weightText, revertTotal, change);
+    portion.append(line, form);
   }
   for (const row of rows) {
     const box = make(food.kind === "manual" ? "div" : "details");
@@ -794,7 +823,7 @@ function review(
     let item;
     if (!deleting) {
       try {
-        item = libraryFood({ food: { ...food, name }, weights, share });
+        item = libraryFood({ food: { ...food, name }, weights, share: 1 });
         if (original && original.food.unit === item.unit) {
           item.pack = original.food.pack;
         }
@@ -866,7 +895,7 @@ function review(
       when: date,
       food: { ...food, name: $("entryName").value.trim() || food.name },
       weights: weights.map(quantity),
-      share,
+      share: 1,
       values: result,
     };
     writing = true;
@@ -922,10 +951,7 @@ function serving(entry) {
   const { food, weights, share } = entry;
   if (food.kind === "manual" && !food.unit) return "Manual entry";
   const total = eaten(food, weights, share).reduce((a, b) => a + b, 0);
-  return (
-    amountText(total, food.unit ?? "g") +
-    (food.kind === "plate" ? (share === 1 ? " · All" : " · Half") : "")
-  );
+  return amountText(total, food.unit ?? "g");
 }
 function manual(when) {
   review(

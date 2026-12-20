@@ -77,7 +77,7 @@ async (page) => {
     fat: 4,
   };
   await page.evaluate((x) => (window.mockResult = JSON.stringify(x)), data);
-  await button("Paste & review").click();
+  await button("Import result").click();
   check(
     (await page.getByRole("status").textContent()).includes("match"),
     "stale result",
@@ -86,25 +86,63 @@ async (page) => {
     ...data,
     scan: code,
   });
-  await button("Paste & review").click();
+  await button("Import result").click();
   await page.getByRole("textbox", { name: "Consumed g" }).fill("30");
   check(await page.getByText("117 kcal").isVisible(), "label kcal");
   check(
     await page.getByText("24 g", { exact: true }).isVisible(),
     "label protein",
   );
-  check((await button("Paste & review").count()) === 0, "second paste");
+  check((await button("Import result").count()) === 0, "second paste");
   await button("New scan").click();
   await button("Lunch plate").click();
   check(await page.getByText("602 kcal").isVisible(), "full plate");
-  await button("I ate half").click();
-  check(await page.getByText("301 kcal").isVisible(), "half plate");
+  check(
+    (await page.getByRole("button", { name: /^I ate/ }).count()) === 0,
+    "no plate fractions",
+  );
+  await button("Adjust total").click();
+  await page.getByRole("textbox", { name: "Food only g" }).fill("240");
+  await button("Apply weight").click();
+  check(await page.getByText("301 kcal").isVisible(), "adjusted plate");
+  await button("Revert total").click();
+  check(await page.getByText("602 kcal").isVisible(), "reverted plate");
   await page.setViewportSize({ width: 320, height: 680 });
   check(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
     "overflow",
+  );
+  await button("New scan").click();
+  await page.locator("#gallery").setInputFiles("docs/icon-512.png");
+  await page.locator("#import.primary").waitFor({ timeout: 2500 });
+  await page.evaluate(() => (window.mockResult = ""));
+  await button("Import result").click();
+  await page.locator("#paste").waitFor();
+  const paste = async (scan) =>
+    page.locator("#paste").evaluate(
+      (input, data) => {
+        input.value = JSON.stringify(data);
+        input.dispatchEvent(
+          new InputEvent("input", {
+            inputType: "insertFromPaste",
+            bubbles: true,
+          }),
+        );
+      },
+      { ...data, scan },
+    );
+  await paste("000000");
+  check(
+    (await page.locator("#status").textContent()).includes("match"),
+    "manual paste rejects stale scan",
+  );
+  await paste((await page.locator("#code").textContent()).split(" ")[1]);
+  await page.locator("#review").waitFor();
+  check(
+    await page.getByText("Test powder", { exact: true }).isVisible(),
+    "manual paste auto review",
   );
   const jpeg = await page.evaluate(() => window.sharedBytes);
   check(jpeg > 1000, "shared jpeg");

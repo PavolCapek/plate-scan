@@ -367,8 +367,21 @@ dialog > a + p {
   padding-bottom: 2px;
   overflow-wrap: anywhere;
 }
-#portion .row span:first-child {
+#portion .numberRow {
+  gap: 6px;
+}
+.numberRow label {
   flex: 1;
+  min-width: 0;
+}
+.revert {
+  flex: 0 0 44px;
+  border-radius: 12px;
+  background: #e6f0e2;
+}
+.revert svg {
+  width: 19px;
+  height: 19px;
 }
 #portion .unit {
   flex: none;
@@ -508,28 +521,26 @@ header {
   font-size: 16px;
 }
 .weightLine {
-  margin: 10px 0 16px;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 4px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
 }
 .weightLine button,
 .weighed button {
   font-size: 14px;
 }
-.weightLine span,
-.eaten {
+.weightLine span {
   color: var(--green);
   font-size: 14px;
   font-weight: 600;
-}
-.eaten {
-  margin-top: 14px;
 }
 .weighed {
   background: #f4f6f1;
   border-radius: 12px;
   padding: 8px 10px;
-  margin-bottom: 16px;
+  margin-top: 8px;
 }
 .weighed .row {
   margin-top: 0;
