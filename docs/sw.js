@@ -1,4 +1,4 @@
-const release = "2.3.1";
+const release = "2.4.0";
 const cache = "plate-scan-release-" + release;
 const assets = [
   "./",
@@ -7,6 +7,9 @@ const assets = [
   "./app.mjs",
   "./nutrition.mjs",
   "./diary.mjs",
+  "./backup.mjs",
+  "./backup-ui.mjs",
+  "./drive.mjs",
   "./targets.mjs",
   "./progress.mjs",
   "./updates.mjs",

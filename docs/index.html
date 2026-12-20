@@ -8,10 +8,10 @@
     />
     <meta name="theme-color" content="#fafbf6" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="referrer" content="no-referrer" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; img-src 'self' blob: data:; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; style-src 'self' https://accounts.google.com/gsi/style 'sha256-88QphsXJQwxKP9xXR175ZSMzpaq6Swzj9u3QQ+G2Wig='; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>Plate Scan</title>
     <link rel="manifest" href="manifest.webmanifest" />
@@ -332,6 +332,90 @@
         </button>
       </form>
     </dialog>
+    <dialog id="backupDialog" aria-labelledby="backupTitle">
+      <div class="between">
+        <h1 id="backupTitle">Backup &amp; restore</h1>
+        <button id="backupClose" aria-label="Close backup">×</button>
+      </div>
+      <p id="backupStatus" role="status"></p>
+      <section id="backupHome">
+        <p>
+          Meals, saved foods, profile and daily targets are encrypted on this
+          device. Photos stay out of backups.
+        </p>
+        <section class="backupCard">
+          <h2>Google Drive</h2>
+          <p id="driveState"></p>
+          <p id="driveLast"></p>
+          <button class="primary" id="driveConnect">
+            Connect Google Drive
+          </button>
+          <div id="driveActions" hidden>
+            <button class="primary" id="driveSave">Back up now</button>
+            <button class="secondary" id="driveRestore">
+              Restore from Drive
+            </button>
+            <button id="driveAuto"></button>
+          </div>
+          <button id="driveDisconnect" hidden>Disconnect</button>
+          <small
+            >Drive keeps the latest backup for each of the last 30 days you
+            backed up on this device. Automatic backup runs while the app is
+            open and connected. Reconnect after reopening or when access
+            expires.</small
+          >
+        </section>
+        <h2>Backup file</h2>
+        <p>
+          Save an encrypted copy to Files or iCloud Drive. You can restore it
+          offline.
+        </p>
+        <button class="secondary" id="fileExport">Export backup file</button>
+        <button class="secondary" id="fileRestore">Restore from file</button>
+        <input type="file" id="backupFile" hidden />
+      </section>
+      <section id="backupChoose" hidden>
+        <label>Choose a Drive backup<select id="backupList"></select></label>
+        <button class="primary" id="chooseCopy">Continue</button>
+      </section>
+      <section id="backupUnlock" hidden>
+        <h2 id="unlockTitle"></h2>
+        <p id="unlockHint"></p>
+        <label
+          >Backup password<input
+            id="backupPassword"
+            type="password"
+            autocomplete="off"
+        /></label>
+        <label id="repeatLabel"
+          >Repeat password<input
+            id="backupRepeat"
+            type="password"
+            autocomplete="off"
+        /></label>
+        <button class="primary" id="unlockCopy"></button>
+      </section>
+      <section id="backupReady" hidden>
+        <h2>Encrypted file ready</h2>
+        <p>
+          Keep the password somewhere safe. You’ll need it to restore this file.
+        </p>
+        <button class="primary" id="shareCopy">Share or save to Files</button>
+        <a class="secondary" id="downloadCopy">Download file</a>
+      </section>
+      <section id="backupPreview" hidden>
+        <h2>Review restore</h2>
+        <p id="incomingSummary"></p>
+        <p id="localSummary"></p>
+        <p>
+          This will replace all meals, saved foods, profile and targets on this
+          device. Export a copy first to keep your current diary. Automatic
+          backup will turn off.
+        </p>
+        <button class="primary" id="replaceDiary">Replace this diary</button>
+      </section>
+      <button id="backupBack" hidden>Back to backup options</button>
+    </dialog>
     <dialog id="instructions" aria-labelledby="setupTitle">
       <div class="between">
         <h1 id="setupTitle">Setup</h1>
@@ -342,6 +426,8 @@
         <button id="checkUpdate">Check for updates</button>
         <small id="updateStatus" role="status"></small>
       </div>
+      <button class="secondary" id="openBackup">Backup &amp; restore</button>
+      <small id="backupReminder"></small>
       <h2>Set up scanning</h2>
       <ol>
         <li>

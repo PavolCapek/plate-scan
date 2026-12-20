@@ -91,11 +91,14 @@ export function libraryFood({ food, weights, share }) {
   };
 }
 
+export const diaryChanges = new EventTarget();
+
 function transact(stores, mode, action) {
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open("plate-scan-diary", 4);
+    const open = indexedDB.open("plate-scan-diary", 5);
     open.onupgradeneeded = ({ oldVersion }) => {
       const db = open.result;
+      if (oldVersion < 5) db.createObjectStore("meta");
       if (oldVersion < 1) db.createObjectStore("meals", { keyPath: "id" });
       if (oldVersion < 2) db.createObjectStore("foods", { keyPath: "key" });
       if (oldVersion < 3) db.createObjectStore("targets");
@@ -114,12 +117,21 @@ function transact(stores, mode, action) {
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const db = open.result;
+      const writing = mode === "readwrite";
+      let tx;
       try {
-        const tx = db.transaction(stores, mode);
+        tx = db.transaction(writing ? [...stores, "meta"] : stores, mode);
         const request = action(...stores.map((name) => tx.objectStore(name)));
-        tx.oncomplete = () => resolve(request.result);
-        tx.onabort = () => reject(tx.error);
+        if (writing)
+          tx.objectStore("meta").put(crypto.randomUUID(), "revision");
+        tx.oncomplete = () => {
+          if (writing) diaryChanges.dispatchEvent(new Event("change"));
+          resolve(request.result);
+        };
+        tx.onabort = () =>
+          reject(tx.error ?? Error("Diary changed. Preview the backup again."));
       } catch (err) {
+        tx?.abort();
         reject(err);
       } finally {
         db.close();
@@ -172,3 +184,51 @@ export const saveFood = (food, previousKey) =>
     if (previousKey) s.delete(previousKey);
     return s.add(row);
   });
+
+const diaryStores = ["meals", "foods", "targets"];
+export const revision = () =>
+  transact(["meta"], "readonly", (meta) => meta.get("revision"));
+
+// A single transaction sees all three stores at the same point in time.
+export function snapshot() {
+  return transact(
+    [...diaryStores, "meta"],
+    "readonly",
+    (meals, foods, targets, meta) => {
+      const rows = meals.getAll(),
+        library = foods.getAll();
+      const record = targets.get("current"),
+        stamp = meta.get("revision");
+      return {
+        get result() {
+          return {
+            revision: stamp.result,
+            data: {
+              meals: rows.result,
+              foods: library.result,
+              targets: record.result ?? null,
+            },
+          };
+        },
+      };
+    },
+  );
+}
+
+// Never overwrite edits committed in another tab since the restore preview.
+export function replaceDiary(data, expectedRevision) {
+  return transact(diaryStores, "readwrite", (meals, foods, targets) => {
+    const tx = meals.transaction;
+    const stamp = tx.objectStore("meta").get("revision");
+    stamp.onsuccess = () => {
+      if (stamp.result !== expectedRevision) return tx.abort();
+      meals.clear();
+      foods.clear();
+      targets.clear();
+      for (const meal of data.meals) meals.add(meal);
+      for (const food of data.foods) foods.add(food);
+      if (data.targets) targets.add(data.targets, "current");
+    };
+    return stamp;
+  });
+}

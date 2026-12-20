@@ -1001,3 +1001,76 @@ header {
     right 13px center,
     right 8px center;
 }
+
+#backupReminder {
+  display: block;
+  color: var(--muted);
+  margin: 6px 0 22px;
+}
+#backupClose {
+  flex: 0 0 44px;
+  font-size: 26px;
+  background: #eff3ef;
+  border-radius: 50%;
+}
+#backupDialog :is(p, small) {
+  display: block;
+  margin: 10px 0 16px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#backupDialog small {
+  font-size: 13px;
+  margin-bottom: 0;
+}
+#backupDialog #backupStatus:not(:empty),
+.backupCard {
+  background: #eff5eb;
+  border-radius: 16px;
+  padding: 14px;
+  color: var(--green);
+}
+.backupCard {
+  margin-bottom: 22px;
+}
+#backupDialog label {
+  display: block;
+  font-weight: 600;
+  margin: 16px 0;
+}
+#backupDialog :is(select, input) {
+  width: 100%;
+  margin-top: 6px;
+  font: inherit;
+  font-weight: 400;
+  font-size: 16px;
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 8px;
+  background: white;
+  border: 1px solid #bdcfc6;
+}
+#backupDialog :is(.primary, .secondary) {
+  text-align: center;
+  padding: 8px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+#driveAuto,
+#driveDisconnect,
+#backupBack {
+  width: 100%;
+}
+#replaceDiary {
+  background: #923720;
+}
+#setup.needsBackup::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: #a75318;
+  border-radius: 50%;
+}

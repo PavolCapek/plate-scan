@@ -17,6 +17,7 @@ import {
   saveMeal,
   shiftDay,
 } from "./diary.mjs";
+import { setupBackups } from "./backup-ui.mjs";
 import { setupUpdates } from "./updates.mjs";
 import { targetsFor, weekDates } from "./targets.mjs";
 import { editProfile, progressCard, renderWeek } from "./progress.mjs";
@@ -1087,12 +1088,12 @@ document.addEventListener("visibilitychange", () => {
   if (screen === "history" && !$("profileDialog").open)
     openDay($("day").value, !$("weekly").hidden);
 });
-setupUpdates(
-  () =>
-    !pending &&
-    !writing &&
-    !$("profileDialog").open &&
-    screen !== "viewfinder" &&
-    screen !== "send" &&
-    screen !== "review",
-);
+const safeToReplace = () =>
+  !pending &&
+  !writing &&
+  !$("profileDialog").open &&
+  screen !== "viewfinder" &&
+  screen !== "send" &&
+  screen !== "review";
+const backupBusy = setupBackups(safeToReplace, reset);
+setupUpdates(() => safeToReplace() && !backupBusy());
