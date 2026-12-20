@@ -17,9 +17,15 @@ async (page) => {
       configurable: true,
       value: () => true,
     });
+    let first = true;
     Object.defineProperty(navigator, "share", {
       configurable: true,
-      value: async () => {},
+      value: async () => {
+        if (first) {
+          first = false;
+          throw new DOMException("Dismissed", "AbortError");
+        }
+      },
     });
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -29,7 +35,8 @@ async (page) => {
   await page.reload();
   const scan = async (data) => {
     await el("gallery").setInputFiles("docs/icon-512.png");
-    await click("Share photo");
+    await wait("#import.primary");
+    check(await el("status").isHidden(), "unexpected share warning");
     const code = (await el("code").textContent()).split(" ")[1];
     await page.evaluate((x) => (window.testResult = JSON.stringify(x)), {
       ...data,

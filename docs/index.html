@@ -75,8 +75,8 @@
         </div>
         <h1>Scan a meal or label</h1>
         <p>
-          Fit the whole plate or nutrition panel in the photo. We’ll use your
-          iPhone Shortcut to read it.
+          Fit the whole plate or nutrition panel in the photo. Choose
+          <strong>Scan food</strong> in the Share menu to send it to ChatGPT.
         </p>
         <button class="primary" id="take">
           <svg><use href="#camera" /></svg>Take photo
@@ -112,16 +112,32 @@
         hidden
       />
       <input type="file" id="gallery" accept="image/*" hidden />
+      <section id="viewfinder" hidden>
+        <div class="preview">
+          <video
+            id="live"
+            muted
+            autoplay
+            playsinline
+            aria-label="Camera preview"
+          ></video>
+        </div>
+        <p id="cameraHint" aria-live="polite">Starting camera…</p>
+        <button id="shutter" class="primary" disabled>
+          <svg><use href="#camera" /></svg>Capture &amp; share
+        </button>
+        <div class="between">
+          <button id="nativeCamera">Use system camera</button>
+          <button class="reset">Cancel</button>
+        </div>
+      </section>
       <section id="send" hidden>
         <div class="preview">
           <img id="photo" alt="Photo to send to Scan food" />
         </div>
         <div class="eyebrow" id="code"></div>
         <h1 id="sendTitle">Send to Scan food</h1>
-        <p id="guide">
-          Tap Share and choose <strong>Scan food</strong>. The Shortcut sends
-          this photo to ChatGPT and copies the result to your clipboard.
-        </p>
+        <p id="guide"></p>
         <button id="forward" class="primary">
           <svg><use href="#share" /></svg>Share photo
         </button>
@@ -238,7 +254,8 @@
         >Download Scan food</a
       >
       <p>
-        Take a photo, tap Share and choose <strong>Scan food</strong>. When it
+        Take or choose a photo. If the Share menu doesn’t open, tap
+        <strong>Share photo</strong>. Choose <strong>Scan food</strong>. When it
         finishes, tap <strong>Paste &amp; review</strong>. Allow paste if asked.
       </p>
       <details>

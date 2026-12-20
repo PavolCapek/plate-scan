@@ -6,7 +6,7 @@
 
 1. In Safari, use Share → Add to Home Screen. Open **Setup** in Plate Scan.
 2. Connect your ChatGPT account in Apple Intelligence & Siri. Download [Scan food](https://pavolcapek.github.io/plate-scan/Scan%20food.shortcut) and open it from Files. Review the two actions and add the Shortcut. Use Model should use ChatGPT and Copy to Clipboard should have Local Only enabled. Setup also includes manual construction instructions.
-3. Photograph a nutrition panel or a plate. Tap **Share photo**, choose **Scan food**, then wait for the Shortcut to finish. Tap **Paste & review** and allow paste if prompted.
+3. Tap **Take photo**, allow camera access and frame the label or plate. Tap **Capture & share** and choose **Scan food** in the Share menu. You can also use the system camera or choose an existing photo. If the menu doesn’t open automatically, tap **Share photo**. Wait for the Shortcut to finish. Tap **Paste & review** and allow paste if prompted.
 4. For packaged food, enter the amount consumed in the displayed unit. For a plate, correct the weights of the food in the photo first. **Adjust total** scales the weights proportionally to the food weight you enter. **I ate it all** counts these weights once. **I ate half** counts half of every item. Use **Edit values** to correct nutrition at the original reference weight.
 5. Check the name and date, then tap **Log meal**. **New scan** discards the review.
 
@@ -22,7 +22,7 @@
 - Compare one clear label against the result. Test decimals, missing fibre, the per-serving and per-100 g columns, and the difference between dry and prepared values. Include Slovak, Czech, English and German examples.
 - Compare a plate with known portions against the proposed components and weights. Change one amount and check the totals.
 - Record time to review, number of taps, prompts on a second use, readability of the six-digit code and how often the result needs correcting. The displayed time starts when the browser receives the photo and includes time spent in the Share menu.
-- Cancel once and check that retry works. An older response must fail the current photo check.
+- Check that **Capture & share** opens Share in one tap and the camera stops. After running the Shortcut, **Paste & review** should appear first without a cancellation warning. Close Share once without running the Shortcut and check that **Share photo** reopens it. An older response must fail the current photo check.
 
 ## Data flow
 

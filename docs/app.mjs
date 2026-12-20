@@ -84,6 +84,7 @@ function message(text = "") {
   if (text) window.scrollTo(0, 0);
 }
 function show(next) {
+  if (screen === "viewfinder") stopCamera();
   message();
   $(screen).hidden = true;
   screen = next;
@@ -139,46 +140,105 @@ $("copy").onclick = async () => {
 };
 
 // Add a visible identifier because iOS can discard names and metadata on share.
-async function prepare(file) {
-  const image = new Image();
-  image.src = URL.createObjectURL(file);
-  try {
-    await image.decode();
-    const scale = Math.min(
-      1,
-      1800 / Math.max(image.naturalWidth, image.naturalHeight),
-    );
-    const w = Math.round(image.naturalWidth * scale),
-      h = Math.round(image.naturalHeight * scale);
-    if (w < 140 || h < 140) throw Error();
-    const id = String(
-      100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000),
-    );
-    const canvas = document.createElement("canvas");
-    const strip = Math.round(Math.max(42, w * 0.069));
-    canvas.width = w;
-    canvas.height = h + strip;
-    const c = canvas.getContext("2d");
-    c.fillStyle = "white";
-    c.fillRect(0, 0, w, h + strip);
-    c.drawImage(image, 0, 0, w, h);
-    c.fillStyle = "black";
-    c.font = "bold " + Math.floor(strip * 0.62) + "px monospace";
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.fillText("SCAN " + id, w / 2, h + strip / 2, w - 10);
-    const blob = await new Promise((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.92),
-    );
-    if (!blob) throw Error();
-    return {
-      id,
-      file: new File([blob], "plate-scan.jpg", { type: blob.type }),
-    };
-  } finally {
-    URL.revokeObjectURL(image.src);
-  }
+function prepare(image, width, height) {
+  const scale = Math.min(1, 1800 / Math.max(width, height));
+  const w = Math.round(width * scale),
+    h = Math.round(height * scale);
+  if (w < 140 || h < 140) throw Error();
+  const id = String(
+    100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000),
+  );
+  const canvas = document.createElement("canvas");
+  const strip = Math.round(Math.max(42, w * 0.069));
+  canvas.width = w;
+  canvas.height = h + strip;
+  const c = canvas.getContext("2d");
+  c.fillStyle = "white";
+  c.fillRect(0, 0, w, h + strip);
+  c.drawImage(image, 0, 0, w, h);
+  c.fillStyle = "black";
+  c.font = "bold " + Math.floor(strip * 0.62) + "px monospace";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText("SCAN " + id, w / 2, h + strip / 2, w - 10);
+  // Encode synchronously so Share runs inside the shutter tap, even in Safari.
+  const base64 = canvas.toDataURL("image/jpeg", 0.92).split(",")[1];
+  if (!base64) throw Error();
+  const bytes = Uint8Array.fromBase64
+    ? Uint8Array.fromBase64(base64)
+    : Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+  return {
+    id,
+    file: new File([bytes], "plate-scan.jpg", { type: "image/jpeg" }),
+  };
 }
+
+const live = $("live");
+let cameraRequest;
+function stopCamera() {
+  cameraRequest = null;
+  live.srcObject?.getTracks().forEach((track) => track.stop());
+  live.srcObject = null;
+  $("shutter").disabled = true;
+}
+function cameraUnavailable() {
+  stopCamera();
+  $("cameraHint").textContent =
+    "Camera preview unavailable. Use the system camera instead.";
+}
+$("take").onclick = async () => {
+  if (!navigator.mediaDevices?.getUserMedia) return $("capture").click();
+  show("viewfinder");
+  $("cameraHint").textContent = "Starting camera…";
+  const request = (cameraRequest = {});
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1920 },
+        height: { ideal: 1440 },
+      },
+    });
+    if (cameraRequest !== request) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    live.srcObject = stream;
+    stream.getVideoTracks()[0].onended = () => {
+      if (cameraRequest === request) cameraUnavailable();
+    };
+    await live.play();
+    if (cameraRequest !== request) return;
+    $("cameraHint").textContent =
+      "Frame the plate or label, then choose Scan food in Share.";
+    $("shutter").disabled = false;
+  } catch {
+    if (cameraRequest === request) cameraUnavailable();
+  }
+};
+$("nativeCamera").onclick = () => {
+  show("start");
+  $("capture").click();
+};
+function leaveCamera() {
+  if (screen === "viewfinder") reset();
+}
+window.addEventListener("pagehide", leaveCamera);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) leaveCamera();
+});
+$("shutter").onclick = () => {
+  const started = Date.now();
+  try {
+    const prepared = prepare(live, live.videoWidth, live.videoHeight);
+    readyToShare(prepared, started);
+  } catch {
+    $("cameraHint").textContent =
+      "Couldn’t capture the frame. Try again or use the system camera.";
+  }
+};
+
 async function picked(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -187,68 +247,82 @@ async function picked(event) {
   $("choose").disabled = $("take").disabled = true;
   const task = (pending = {});
   message("Preparing your photo…");
+  const image = new Image();
+  image.src = URL.createObjectURL(file);
   try {
-    const prepared = await prepare(file);
-    if (pending !== task) return;
-    pending = { ...prepared, started };
-    $("photo").src = URL.createObjectURL(pending.file);
-    $("code").textContent = "Scan " + pending.id;
-    $("sendTitle").textContent = "Send to Scan food";
-    $("guide").textContent =
-      "Choose Scan food in the Share menu. It sends this photo to ChatGPT and copies the result to your clipboard.";
-    $("forward").className = "primary";
-    $("import").className = "secondary";
-    $("send").insertBefore($("forward"), $("import"));
-    show("send");
+    await image.decode();
+    if (pending !== task || screen !== "start") return;
+    readyToShare(
+      prepare(image, image.naturalWidth, image.naturalHeight),
+      started,
+    );
   } catch {
-    if (pending === task) {
-      clearPhoto();
+    if (pending === task && screen === "start")
       message(
         "Choose a larger photo that your browser can open, or try a JPEG.",
       );
-    }
   } finally {
+    URL.revokeObjectURL(image.src);
+    if (pending === task) pending = null;
     $("choose").disabled = $("take").disabled = false;
   }
 }
-$("take").onclick = () => $("capture").click();
 $("choose").onclick = () => $("gallery").click();
 $("capture").onchange = $("gallery").onchange = picked;
-$("forward").onclick = async () => {
+
+function readyToShare(prepared, started) {
+  pending = { ...prepared, started };
+  $("photo").src = URL.createObjectURL(pending.file);
+  $("code").textContent = "Scan " + pending.id;
+  $("sendTitle").textContent = "Send to Scan food";
+  $("guide").textContent =
+    "Tap Share photo and choose Scan food to send this photo to ChatGPT.";
+  $("forward").className = "primary";
+  $("import").className = "secondary";
+  $("send").insertBefore($("forward"), $("import"));
+  show("send");
+  sharePhoto(true);
+}
+$("forward").onclick = () => sharePhoto(false);
+async function sharePhoto(automatic) {
   const scan = pending;
-  if (!scan) return;
+  if (!scan?.file || scan.sharing) return;
   const payload = { files: [scan.file] };
-  if (
-    !navigator.share ||
-    (navigator.canShare && !navigator.canShare(payload))
-  ) {
-    message(
-      "This browser can’t share photos. Open Plate Scan in Safari on your iPhone. You can try both samples on this device.",
-    );
-    return;
-  }
   message();
+  scan.sharing = true;
   $("forward").disabled = true;
   try {
-    await navigator.share(payload);
-    if (pending !== scan) return;
-    $("sendTitle").textContent = "Review the response";
-    $("guide").textContent =
-      "When Scan food finishes, paste its result below. Allow paste if your iPhone asks.";
-    $("forward").className = "secondary";
-    $("import").className = "primary";
-    $("send").insertBefore($("import"), $("forward"));
-  } catch (error) {
-    if (pending === scan)
+    if (
+      !navigator.share ||
+      (navigator.canShare && !navigator.canShare(payload))
+    ) {
       message(
-        error.name === "AbortError"
-          ? "Sharing cancelled. Your photo is ready to retry."
-          : "Sharing failed. Check Setup and try again.",
+        "This browser can’t share photos. Open Plate Scan in Safari on your iPhone.",
       );
+      return;
+    }
+    await navigator.share(payload);
+  } catch (error) {
+    if (pending !== scan) return;
+    // A native picker can outlast the tap Safari needs to open the sheet.
+    if (automatic && error.name === "NotAllowedError") return;
+    // iOS can report AbortError even after Scan food has copied its reply.
+    if (error.name !== "AbortError") {
+      message("Couldn’t open Share. Tap Share photo to try again.");
+      return;
+    }
   } finally {
-    $("forward").disabled = false;
+    scan.sharing = false;
+    if (pending === scan) $("forward").disabled = false;
   }
-};
+  if (pending !== scan) return;
+  $("sendTitle").textContent = "Review the response";
+  $("guide").textContent =
+    "When Scan food finishes, paste the result. To reopen the menu, tap Share photo.";
+  $("forward").className = "secondary";
+  $("import").className = "primary";
+  $("send").insertBefore($("import"), $("forward"));
+}
 function receive(text, scan) {
   if (!scan || scan !== pending) return;
   try {
@@ -800,5 +874,10 @@ document.addEventListener("visibilitychange", () => {
   if (screen === "history") openDay($("day").value);
 });
 setupUpdates(
-  () => !pending && !writing && screen !== "send" && screen !== "review",
+  () =>
+    !pending &&
+    !writing &&
+    screen !== "viewfinder" &&
+    screen !== "send" &&
+    screen !== "review",
 );

@@ -114,16 +114,33 @@ header {
   background-size: 16px 16px;
 }
 .hero img,
+.preview video,
 .preview img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   min-height: 0;
+  min-width: 0;
 }
 .preview {
   background: #e5ebe3;
   margin-bottom: 16px;
 }
+#viewfinder .preview {
+  height: min(
+    60svh,
+    calc(
+      100svh - 270px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    )
+  );
+  min-height: 180px;
+  background: #10251f;
+}
+#viewfinder .between {
+  margin-top: 8px;
+  padding-inline: 5px;
+}
+#viewfinder,
 #start,
 #send {
   text-align: center;

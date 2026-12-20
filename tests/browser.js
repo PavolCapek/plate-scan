@@ -10,7 +10,7 @@ async (page) => {
     if (!v) throw Error(why);
   };
   await page.addInitScript(() => {
-    let count = 0;
+    window.attempts = 0;
     Object.defineProperty(navigator, "canShare", {
       configurable: true,
       value: ({ files }) =>
@@ -19,7 +19,12 @@ async (page) => {
     Object.defineProperty(navigator, "share", {
       configurable: true,
       value: async ({ files }) => {
-        if (++count === 1) throw new DOMException("Cancel", "AbortError");
+        window.attempts++;
+        if (window.attempts === 1)
+          throw new DOMException("Requires tap", "NotAllowedError");
+        if (window.attempts === 2) throw new DOMException("Error", "DataError");
+        if (window.attempts === 3)
+          throw new DOMException("Dismissed", "AbortError");
         window.sharedBytes = files[0].size;
       },
     });
@@ -31,13 +36,32 @@ async (page) => {
   await page.reload();
   await page.setViewportSize({ width: 375, height: 812 });
   await page.locator("#gallery").setInputFiles("docs/icon-512.png");
-  await button("Share photo").click({ timeout: 4500 });
+  await page.waitForFunction(() => window.attempts === 1, null, {
+    timeout: 4500,
+  });
   check(
-    (await page.getByRole("status").textContent()).includes("cancelled"),
-    "cancel",
+    (await page.locator("#status").isHidden()) &&
+      (await page.locator("#forward.primary").isEnabled()),
+    "silent manual fallback",
+  );
+  await button("Share photo").click();
+  check(
+    (await page.getByRole("status").textContent()).includes("Couldn’t open"),
+    "real error",
+  );
+  await button("Share photo").click();
+  await page.locator("#import.primary").waitFor({ timeout: 2500 });
+  check(
+    (await page.locator("#status").isHidden()) &&
+      (await button("Share photo").isEnabled()),
+    "dismissal without warning",
   );
   await button("Share photo").click();
   await page.getByText("Review the response").waitFor({ timeout: 2500 });
+  check(
+    await page.evaluate(() => window.attempts === 4),
+    "single share per tap",
+  );
   const code = (await page.getByText(/^Scan [0-9]{6}$/).textContent()).split(
     " ",
   )[1];
