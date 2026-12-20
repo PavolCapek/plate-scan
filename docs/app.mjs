@@ -5,6 +5,11 @@ import {
   eaten,
   localTime,
   listMeals,
+  libraryFood,
+  listFoods,
+  foodKey,
+  saveFood,
+  removeFood,
   portionTotals,
   removeMeal,
   rescale,
@@ -102,6 +107,7 @@ let writing = false;
 function reset() {
   if (writing) return;
   $("log").onclick = $("deleteMeal").onclick = null;
+  $("saveFood").onclick = $("entryName").oninput = null;
   $("entryName").value = "";
   $("discard").onclick = reset;
   clearPhoto();
@@ -394,31 +400,89 @@ function renderValues(target, values, partial = []) {
     target.append(make("small", "— means a value was unavailable.", "note"));
 }
 
+function amountText(n, unit) {
+  return (
+    pretty(n) + " " + unit + (n !== 1 && !["g", "ml"].includes(unit) ? "s" : "")
+  );
+}
+
+function referenceRow(food, onChange) {
+  const { label, input } = numberRow("Nutrition per", "", food.basis, change);
+  const unit = make("select");
+  unit.setAttribute("aria-label", "Reference unit");
+  for (const value of ["g", "ml", "bar", "scoop", "serving"])
+    unit.add(new Option(value, value));
+  unit.value = food.unit ?? "serving";
+  unit.onchange = () => {
+    if (
+      ["bar", "scoop", "serving"].includes(unit.value) &&
+      input.value === "100"
+    )
+      input.value = "1";
+    change();
+  };
+  function change() {
+    food.basis = quantity(input.value);
+    food.unit = unit.value;
+    onChange(food.basis);
+  }
+  label.classList.add("reference");
+  const row = make("div", null, "between referenceRow");
+  row.append(label, unit);
+  return row;
+}
+
 function review(
   food,
-  { sample = false, seconds, entry, when = localTime(), saved = false } = {},
+  {
+    sample = false,
+    seconds,
+    entry,
+    when = localTime(),
+    saved = false,
+    editor = false,
+    original,
+    back,
+  } = {},
 ) {
   clearPhoto();
-  const packaged = food.kind === "label",
+  const reusable = food.kind === "library",
+    packaged = food.kind === "label" || reusable,
     plate = food.kind === "plate";
   const portion = $("portion"),
     summary = $("amounts");
   const rows = plate ? food.items : [food];
   let share = entry?.share ?? 1;
-  const weights = entry?.weights.slice() ?? rows.map((r) => r.g ?? r.basis);
+  const weights =
+    entry?.weights.slice() ?? rows.map((r) => r.g ?? r.usual ?? r.basis);
   const controls = [],
     presets = [],
     editors = [];
   const id = entry?.id ?? crypto.randomUUID();
-  const source = packaged
-    ? "Nutrition label"
-    : plate
-      ? "Plate estimate"
-      : "Manual entry";
+  const source =
+    reusable || editor
+      ? "Food library"
+      : packaged
+        ? "Nutrition label"
+        : plate
+          ? "Plate estimate"
+          : "Manual entry";
   $("source").textContent =
-    (sample ? "Sample · " : entry ? "Edit · " : saved ? "Saved · " : "") +
-    source;
-  $("foodName").textContent = food.name;
+    (sample ? "Sample · " : entry ? "Edit · " : "") + source;
+  $("foodName").textContent = editor
+    ? original
+      ? "Edit food"
+      : "Add food"
+    : food.name;
+  $("nameRow").hidden = sample;
+  if (food.kind === "manual") $("portion").before($("nameRow"));
+  else $("timeRow").before($("nameRow"));
+  $("timeRow").hidden = $("log").hidden = editor;
+  $("saveFood").hidden = saved;
+  $("saveFood").className = editor ? "primary" : "secondary";
+  $("saveFood").textContent = original ? "Save changes" : "Save to library";
+  $("saveNote").textContent = "";
+  $("deleteMeal").textContent = editor ? "Remove from library" : "Delete entry";
   $("elapsed").textContent = sample
     ? "Example values · No AI request"
     : seconds != null
@@ -427,21 +491,23 @@ function review(
   $("entryName").value = food.name;
   $("when").value = entry?.when ?? when;
   $("logControls").hidden = sample;
-  $("deleteMeal").hidden = !entry;
+  $("deleteMeal").hidden = !entry && !original;
   $("log").textContent = entry ? "Save changes" : "Log meal";
   $("discard").textContent =
-    entry || food.kind === "manual" ? "Cancel" : "New scan";
-  $("discard").onclick = entry
-    ? () => {
-        reset();
-        openDay(entry.when.slice(0, 10));
-      }
-    : reset;
+    entry || saved || food.kind === "manual" ? "Cancel" : "New scan";
+  $("discard").onclick =
+    back ??
+    (entry
+      ? () => {
+          reset();
+          openDay(entry.when.slice(0, 10));
+        }
+      : reset);
   $("edit").hidden = food.kind === "manual";
   $("edit").textContent = "Edit values";
   $("edit").setAttribute("aria-expanded", "false");
   $("summary").hidden = food.kind === "manual";
-  $("entryName").placeholder = "Meal";
+  $("entryName").placeholder = editor ? "e.g. Vanilla whey" : "Meal";
   portion.replaceChildren(
     make(
       "h2",
@@ -449,17 +515,15 @@ function review(
         ? "How much did you have?"
         : plate
           ? "Food in the photo"
-          : "Nutrition for this serving",
+          : "Nutrition",
     ),
   );
   if (packaged)
     portion.append(
       make(
         "span",
-        "Label values per " +
-          food.basis +
-          " " +
-          food.unit +
+        (reusable ? "Saved per " : "Label values per ") +
+          amountText(food.basis, food.unit) +
           (food.pack ? " · " + food.pack + " " + food.unit + " pack" : ""),
         "note",
       ),
@@ -473,12 +537,41 @@ function review(
       ),
     );
 
+  const usual = editor
+    ? numberRow("Usual portion", food.unit, original?.food.usual, () =>
+        update(),
+      )
+    : null;
+  if (food.kind === "manual") {
+    portion.append(
+      referenceRow(food, (basis) => {
+        weights[0] = basis;
+        if (usual) {
+          const unit = usual.label.querySelector(".unit span");
+          if (unit.textContent !== food.unit) usual.input.value = "";
+          unit.textContent = food.unit;
+          usual.label.hidden = !["g", "ml"].includes(food.unit);
+        }
+        update();
+      }),
+    );
+    if (editor)
+      portion.append(
+        make(
+          "span",
+          "Enter the values for this amount. Leave unknown values blank.",
+          "note",
+        ),
+      );
+  }
   const eatenNote = make("div", null, "eaten");
   const weightText = make("span");
   let result;
+  $("entryName").oninput = () => ($("saveNote").textContent = "");
   function update() {
     result = null;
-    $("log").disabled = true;
+    $("saveNote").textContent = "";
+    $("log").disabled = $("saveFood").disabled = true;
     for (const { button, active } of presets)
       button.setAttribute("aria-pressed", String(active()));
     const totalWeight = weights.reduce((n, w) => n + quantity(w), 0);
@@ -509,7 +602,7 @@ function review(
       );
       return;
     }
-    $("log").disabled =
+    $("log").disabled = $("saveFood").disabled =
       writing ||
       Boolean(portion.querySelector(".weighed:not([hidden]) input")?.value);
     renderValues(summary, result);
@@ -532,6 +625,7 @@ function review(
           update();
         },
       );
+      if (saved) control.input.onfocus = () => control.input.select();
       controls.push(control.input);
       portion.append(control.label);
     }
@@ -555,6 +649,19 @@ function review(
         () => setWeights([size]),
       );
     }
+    portion.append(group);
+  }
+  if (
+    reusable &&
+    !food.pack &&
+    ["bar", "scoop", "serving"].includes(food.unit)
+  ) {
+    for (const n of [0.5, 1, 2])
+      preset(
+        n === 0.5 ? "½ " + food.unit : amountText(n, food.unit),
+        () => quantity(weights[0]) === n,
+        () => setWeights([n]),
+      );
     portion.append(group);
   }
   if (plate) {
@@ -625,7 +732,7 @@ function review(
         make(
           "summary",
           packaged
-            ? "Values per " + food.basis + " " + food.unit
+            ? "Values per " + amountText(food.basis, food.unit)
             : row.name + " · values per " + row.g + " g",
         ),
       );
@@ -645,6 +752,12 @@ function review(
     }
     portion.append(box);
   }
+  if (usual) {
+    usual.input.placeholder = "Optional";
+    usual.label.hidden = !["g", "ml"].includes(food.unit);
+    usual.label.classList.add("usual");
+    portion.append(usual.label);
+  }
   $("edit").onclick = () => {
     if (!editors.length) return;
     const expand = editors[0].hidden;
@@ -656,6 +769,86 @@ function review(
       editors[0].scrollIntoView({ block: "start" });
     }
   };
+  async function storeFood(deleting) {
+    if (
+      writing ||
+      sample ||
+      screen !== "review" ||
+      (!deleting && $("saveFood").disabled)
+    )
+      return;
+    if (
+      deleting &&
+      (!original ||
+        !confirm(
+          "Remove this food from your library? Logged meals will stay in history.",
+        ))
+    )
+      return;
+    const name = $("entryName").value.trim();
+    if (!deleting && !name) {
+      message("Give this food a name to save it.");
+      $("entryName").focus();
+      return;
+    }
+    let item;
+    if (!deleting) {
+      try {
+        item = libraryFood({ food: { ...food, name }, weights, share });
+        if (original && original.food.unit === item.unit) {
+          item.pack = original.food.pack;
+        }
+        if (usual && !usual.label.hidden && usual.input.value.trim()) {
+          item.usual = quantity(usual.input.value);
+          if (!(item.usual > 0))
+            throw Error("Enter a positive usual portion or leave it blank.");
+        }
+      } catch (error) {
+        message(error.message);
+        return;
+      }
+    }
+    message();
+    writing = true;
+    $("review").inert = true;
+    try {
+      if (deleting) await removeFood(original.key);
+      else {
+        try {
+          await saveFood(item, original?.key);
+        } catch (error) {
+          if (error.name !== "ConstraintError") throw error;
+          if (original) {
+            message(
+              "This name is already in your library. Choose another name.",
+            );
+            return;
+          }
+          if (
+            !confirm(
+              "Replace “" +
+                name +
+                "” in your library? Logged meals will stay unchanged.",
+            )
+          )
+            return;
+          await saveFood(item, foodKey(name));
+        }
+      }
+    } catch {
+      message(
+        "Couldn’t update your library. Check available storage and try again.",
+      );
+      return;
+    } finally {
+      writing = false;
+      $("review").inert = false;
+    }
+    if (editor) back();
+    else
+      $("saveNote").textContent = "Saved to library. Your log hasn’t changed.";
+  }
+  $("saveFood").onclick = () => storeFood(false);
   async function commit(deleting) {
     if (writing || sample || (!deleting && (!result || $("log").disabled)))
       return;
@@ -695,7 +888,7 @@ function review(
     await openDay((deleting ? entry.when : date).slice(0, 10));
   }
   $("log").onclick = () => commit(false);
-  $("deleteMeal").onclick = () => commit(true);
+  $("deleteMeal").onclick = () => (editor ? storeFood(true) : commit(true));
   update();
   show("review");
 }
@@ -727,12 +920,10 @@ function calorieText(rows) {
 }
 function serving(entry) {
   const { food, weights, share } = entry;
-  if (food.kind === "manual") return "Manual entry";
+  if (food.kind === "manual" && !food.unit) return "Manual entry";
   const total = eaten(food, weights, share).reduce((a, b) => a + b, 0);
   return (
-    pretty(total) +
-    " " +
-    (food.unit ?? "g") +
+    amountText(total, food.unit ?? "g") +
     (food.kind === "plate" ? (share === 1 ? " · All" : " · Half") : "")
   );
 }
@@ -826,47 +1017,82 @@ async function openDay(day) {
     message("Couldn’t open history. Check that site storage is enabled.");
   }
 }
-$("products").onclick = async () => {
+$("products").onclick = () => openLibrary();
+$("pastLibrary").onclick = () => openLibrary($("day").value);
+async function openLibrary(day, query = "") {
+  const ticket = ++loadId;
   show("library");
-  $("search").value = "";
+  $("search").value = query;
+  $("search").oninput = null;
+  $("closeLibrary").textContent = day ? "Back to history" : "Back to scan";
+  $("closeLibrary").onclick = day ? () => openDay(day) : reset;
   const list = $("libraryList");
   list.replaceChildren();
+  function back(filter) {
+    reset();
+    openLibrary(day, filter);
+  }
+  function editFood(original) {
+    const item = original?.food;
+    review(
+      {
+        kind: "manual",
+        name: item?.name ?? "",
+        basis: item?.basis ?? 100,
+        unit: item?.unit ?? "g",
+        values: item
+          ? { ...item.values }
+          : Object.fromEntries(keys.map((k) => [k, null])),
+      },
+      { editor: true, original, back: () => back("") },
+    );
+  }
+  $("addFood").onclick = () => editFood();
   try {
-    const products = new Map();
-    for (const { food } of await listMeals()) {
-      const key = food.name.toLocaleLowerCase();
-      if (food.kind === "label" && !products.has(key)) products.set(key, food);
-    }
+    const products = await listFoods();
+    if (ticket !== loadId || screen !== "library") return;
     function render() {
       list.replaceChildren();
-      for (const [name, food] of products) {
-        if (!name.includes($("search").value.trim().toLocaleLowerCase()))
-          continue;
-        list.append(
+      const search = foodKey($("search").value);
+      for (const product of products) {
+        const { food, key } = product;
+        if (!key.includes(search)) continue;
+        const row = make("div", null, "libraryRow");
+        const edit = make("button", "Edit");
+        edit.setAttribute("aria-label", "Edit " + food.name);
+        edit.onclick = () => editFood(product);
+        row.append(
           listButton(
             food.name,
-            "Per " + food.basis + " " + food.unit,
+            "Per " + amountText(food.basis, food.unit),
             displayValue("kcal", food.values.kcal),
-            () => review(structuredClone(food), { saved: true }),
+            () =>
+              review(structuredClone(food), {
+                saved: true,
+                when: day ? day + localTime().slice(10) : localTime(),
+                back: () => back($("search").value),
+              }),
           ),
+          edit,
         );
+        list.append(row);
       }
       if (!list.children.length)
         list.append(
           make(
             "p",
-            products.size
+            products.length
               ? "No matching foods."
-              : "Log a nutrition label to see it here.",
+              : "Add a food here or save a meal from History. Scanned labels appear here when you log them.",
           ),
         );
     }
     $("search").oninput = render;
     render();
   } catch {
-    message("Couldn’t open saved foods.");
+    message("Couldn’t open your food library.");
   }
-};
+}
 refreshToday();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;

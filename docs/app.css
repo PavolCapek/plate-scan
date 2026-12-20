@@ -696,3 +696,65 @@ header {
     font-size: 12px;
   }
 }
+#nameRow {
+  margin-top: 16px;
+}
+#nameRow input {
+  flex: 1;
+  text-align: left;
+}
+#search {
+  margin-top: 16px;
+}
+.libraryRow {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  gap: 12px;
+}
+.libraryRow .listItem {
+  border: none;
+  min-width: 0;
+}
+.libraryRow > button:last-child {
+  font-size: 14px;
+  min-width: 48px;
+  background: #e6f0e2;
+  border-radius: 12px;
+}
+.referenceRow {
+  margin: 12px 0;
+}
+.referenceRow .reference {
+  flex: 1;
+  margin: 0;
+}
+.reference input {
+  flex: 0 0 68px;
+  width: 68px;
+}
+.referenceRow select {
+  font: inherit;
+  color: var(--ink);
+  height: 44px;
+  background: #fff;
+  border: 1px solid #bdcfc6;
+  border-radius: 10px;
+  padding: 0 6px;
+}
+#saveNote:not(:empty) {
+  color: var(--green);
+  font-size: 14px;
+  text-align: center;
+  margin: 12px 0;
+}
+#history .actions button {
+  padding: 6px;
+}
+.usual {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+#portion .row:not(.reference) .unit span {
+  min-width: 28px;
+}

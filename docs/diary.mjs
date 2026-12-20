@@ -52,18 +52,108 @@ export function dayTotals(entries) {
   return { values, partial };
 }
 
-// One transaction per change. Only announce success after IndexedDB commits.
-function transact(mode, action) {
+export const foodKey = (name) => name.trim().replace(/\s+/g, " ").toLowerCase();
+
+// A library food has a single reference amount. Preserve the printed label
+// even when the user logged a smaller portion. Plates use the corrected mix.
+export function libraryFood({ food, weights, share }) {
+  const plate = food.kind === "plate";
+  const name = food.name.trim();
+  const basis = plate
+    ? eaten(food, weights, share).reduce((a, b) => a + b, 0)
+    : quantity(food.basis);
+  const unit = food.unit ?? (plate ? "g" : "serving");
+  const values = plate
+    ? portionTotals(food, weights, share)
+    : { ...food.values };
+  if (
+    !name ||
+    !(quantity(basis) > 0) ||
+    !["g", "ml", "serving", "bar", "scoop"].includes(unit)
+  )
+    throw Error("Enter a name and a positive reference amount.");
+  if (
+    !keys.some((k) => values[k] != null) ||
+    keys.some(
+      (k) =>
+        values[k] != null && (!Number.isFinite(values[k]) || values[k] < 0),
+    )
+  )
+    throw Error("Enter at least one nutrient and check the values.");
+  return {
+    kind: "library",
+    name,
+    basis,
+    unit,
+    values,
+    pack: food.pack ?? null,
+    usual: plate ? basis : quantity(weights?.[0]) || basis,
+  };
+}
+
+function newerLabel(entry, old) {
+  return (
+    entry.when > old.when ||
+    (entry.when === old.when && entry.created >= old.created)
+  );
+}
+function labelRecord(entry) {
+  return {
+    key: foodKey(entry.food.name),
+    food: libraryFood(entry),
+    auto: true,
+    when: entry.when,
+    created: entry.created,
+  };
+}
+function rememberLabel(store, entry) {
+  const key = foodKey(entry.food.name);
+  const lookup = store.get(key);
+  lookup.onsuccess = () => {
+    const old = lookup.result;
+    // Explicitly saved foods are independent of later diary edits.
+    if (!old || (old.auto && newerLabel(entry, old)))
+      store.put(labelRecord(entry));
+  };
+}
+
+// A single transaction commits the meal and any new packaged food together.
+function transact(stores, mode, action) {
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open("plate-scan-diary", 1);
-    open.onupgradeneeded = () =>
-      open.result.createObjectStore("meals", { keyPath: "id" });
+    const open = indexedDB.open("plate-scan-diary", 2);
+    open.onupgradeneeded = ({ oldVersion }) => {
+      const db = open.result;
+      if (oldVersion < 1) db.createObjectStore("meals", { keyPath: "id" });
+      const foods = db.createObjectStore("foods", { keyPath: "key" });
+      if (oldVersion === 1) {
+        const meals = open.transaction.objectStore("meals").getAll();
+        meals.onsuccess = () => {
+          const latest = new Map();
+          for (const entry of meals.result) {
+            if (entry.food.kind !== "label") continue;
+            const key = foodKey(entry.food.name);
+            const old = latest.get(key);
+            if (!old || newerLabel(entry, old)) latest.set(key, entry);
+          }
+          for (const entry of latest.values()) {
+            // An unreadable legacy label must not block opening the diary.
+            let record;
+            try {
+              record = labelRecord(entry);
+            } catch {
+              continue;
+            }
+            foods.put(record);
+          }
+        };
+      }
+    };
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const db = open.result;
       try {
-        const tx = db.transaction("meals", mode);
-        const request = action(tx.objectStore("meals"));
+        const tx = db.transaction(stores, mode);
+        const request = action(...stores.map((name) => tx.objectStore(name)));
         tx.oncomplete = () => resolve(request.result);
         tx.onabort = () => reject(tx.error);
       } catch (err) {
@@ -75,10 +165,28 @@ function transact(mode, action) {
   });
 }
 export async function listMeals() {
-  const rows = await transact("readonly", (s) => s.getAll());
+  const rows = await transact(["meals"], "readonly", (s) => s.getAll());
   return rows.sort(
     (a, b) => b.when.localeCompare(a.when) || b.created - a.created,
   );
 }
-export const saveMeal = (entry) => transact("readwrite", (s) => s.put(entry));
-export const removeMeal = (id) => transact("readwrite", (s) => s.delete(id));
+export const saveMeal = (entry) =>
+  transact(["meals", "foods"], "readwrite", (meals, foods) => {
+    if (entry.food.kind === "label") rememberLabel(foods, entry);
+    return meals.put(entry);
+  });
+export const removeMeal = (id) =>
+  transact(["meals"], "readwrite", (s) => s.delete(id));
+export const listFoods = () =>
+  transact(["foods"], "readonly", (s) => s.getAll());
+export const removeFood = (key) =>
+  transact(["foods"], "readwrite", (s) => s.delete(key));
+export const saveFood = (food, previousKey) =>
+  transact(["foods"], "readwrite", (s) => {
+    const key = foodKey(food.name);
+    const row = { key, food };
+    if (previousKey === key) return s.put(row);
+    // A name collision aborts the whole rename, leaving the old food intact.
+    if (previousKey) s.delete(previousKey);
+    return s.add(row);
+  });

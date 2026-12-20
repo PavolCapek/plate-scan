@@ -10,12 +10,18 @@
 4. For packaged food, enter the amount consumed in the displayed unit. For a plate, correct the weights of the food in the photo first. **Adjust total** scales the weights proportionally to the food weight you enter. **I ate it all** counts these weights once. **I ate half** counts half of every item. Use **Edit values** to correct nutrition at the original reference weight.
 5. Check the name and date, then tap **Log meal**. **New scan** discards the review.
 
+## Food library
+
+- Open **Food library → + Add food** to create a food without a photo. Enter the nutrition per gram amount, millilitre amount, bar, scoop or serving. For a powder you can enter values per 100 g and set **Usual portion** to 30 g. Leave unknown nutrients blank. **Save to library** alone does not log anything.
+- On a scan, manual entry or meal opened from **History**, tap **Save to library** to keep a reusable copy. A plate becomes one food with the same ingredient proportions and the corrected weight you ate. Logged product labels are also remembered automatically.
+- Open **Food library** from home or a day in **History**, tap a food, enter the amount consumed and tap **Log meal**. Decimals work, including half a bar. This works offline after the app has loaded. Use **Edit** beside a food to change or remove it without changing historical meals.
+
 ## Diary and updates
 
 - Tap **History** on the home screen. Pick a date, move between days or select an earlier day from the list. Tap a meal to edit its amounts, change its date or delete it. Missing nutrients appear as a dash. An asterisk marks a partial sum.
-- Use **Manual entry** to backfill a meal. **Saved foods** reuses the most recent logged label with each product name. A new serving does not change past entries.
+- Use **Manual entry** to backfill a meal.
 - Use **Setup → Check for updates** or tap **Update now** when offered. Finish any scan or edit first. On the first upgrade from the prototype, open it online, wait for the download, then close and reopen from the Home Screen. The existing Shortcut is compatible.
-- Meals are stored in IndexedDB in the installed app or browser on this device. Use the same Home Screen app consistently. Removing the app or clearing site data can erase the log. There is no account sync. Reviews from the original prototype were never stored.
+- Meals and library foods are stored in IndexedDB in the installed app or browser on this device. Use the same Home Screen app consistently. Removing the app or clearing site data can erase the log. There is no account sync. Reviews from the original prototype were never stored.
 
 ## What to check on the phone
 

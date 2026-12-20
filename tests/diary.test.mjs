@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { version } from "../docs/updates.mjs";
 import {
   dayTotals,
+  foodKey,
+  libraryFood,
   eaten,
   shiftDay,
   localTime,
@@ -68,4 +70,50 @@ test("worker and displayed versions match", () => {
       .replaceAll("'", '"')
       .includes('const release = "' + version + '"'),
   );
+});
+
+test("saving a corrected half plate scales a new portion only once", () => {
+  const saved = libraryFood({ food: meal, weights: [90, 100, 50], share: 0.5 });
+  assert.equal(saved.basis, 120);
+  assert.equal(saved.values.kcal, 150.5);
+  assert.equal(saved.values.fibre, null);
+  assert.equal(portionTotals(saved, [240], 1).kcal, 301);
+  assert.equal(portionTotals(saved, [60], 1).protein, 7.925);
+});
+test("a library label preserves its reference amounts, pack and usual portion", () => {
+  const food = {
+    kind: "label",
+    name: "Vanilla  Whey",
+    basis: 100,
+    unit: "g",
+    pack: 500,
+    values: { kcal: 390, protein: 80, sugar: 0 },
+  };
+  const saved = libraryFood({ food, weights: ["30,5"] });
+  assert.equal(saved.basis, 100);
+  assert.equal(saved.usual, 30.5);
+  assert.equal(saved.pack, 500);
+  food.values.protein = 0;
+  assert.equal(portionTotals(saved, [30], 1).protein, 24);
+  assert.equal(portionTotals(saved, [30], 1).sugar, 0);
+  assert.equal(foodKey(saved.name), foodKey("  vanilla whey "));
+});
+test("manual foods support servings and scoops with missing nutrients", () => {
+  const food = {
+    kind: "manual",
+    name: "Whey",
+    basis: 1,
+    values: { protein: 24 },
+  };
+  assert.equal(libraryFood({ food }).unit, "serving");
+  const saved = libraryFood({ food: { ...food, unit: "scoop" } });
+  assert.equal(portionTotals(saved, ["1,5"], 1).protein, 36);
+  assert.equal(portionTotals(saved, ["1,5"], 1).kcal, null);
+  for (const bad of [
+    { basis: 0 },
+    { name: "  " },
+    { values: {} },
+    { values: { protein: NaN } },
+  ])
+    assert.throws(() => libraryFood({ food: { ...food, ...bad } }));
 });

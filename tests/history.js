@@ -64,6 +64,10 @@ async (page) => {
     (await el("amounts").innerText()).includes("151 kcal"),
     "corrected half",
   );
+  await click("Save to library");
+  await el("saveNote")
+    .getByText(/Saved to library/)
+    .waitFor();
   await click("I ate it all");
   await click("Log meal");
   await wait("#entries button");
@@ -98,9 +102,21 @@ async (page) => {
     "two entries",
   );
   await click("Back to scan");
-  await click("Saved foods");
+  await click("Food library");
   await wait("#libraryList button");
-  await page.locator("#libraryList button").first().click();
+  await el("libraryList").getByText("Test plate").click();
+  check(
+    (await page.getByRole("textbox", { name: "Consumed g" }).inputValue()) ===
+      "120",
+    "plate basis uses amount eaten",
+  );
+  await page.getByRole("textbox", { name: "Consumed g" }).fill("240");
+  check(
+    (await el("amounts").innerText()).includes("301 kcal"),
+    "reusing corrected plate",
+  );
+  await click("Cancel");
+  await el("libraryList").getByText("Test whey").click();
   await page.getByRole("textbox", { name: "Consumed g" }).fill("40");
   await el("when").fill("2025-11-30T23:15");
   await click("Log meal");

@@ -86,7 +86,7 @@
         </button>
         <div class="pair actions">
           <button id="products">
-            Saved foods <svg><use href="#arrow" /></svg>
+            Food library <svg><use href="#arrow" /></svg>
           </button>
           <button id="manualAdd">
             Manual entry <svg><use href="#arrow" /></svg>
@@ -159,6 +159,9 @@
         <div class="eyebrow" id="source"></div>
         <h1 id="foodName"></h1>
         <div id="elapsed"></div>
+        <label class="row" id="nameRow"
+          >Name <input id="entryName" maxlength="100" autocomplete="off"
+        /></label>
         <div class="panel" id="portion"></div>
         <div class="panel" id="summary">
           <div class="between">
@@ -168,13 +171,12 @@
           <div id="amounts" aria-live="polite"></div>
         </div>
         <div id="logControls">
-          <label class="row"
-            >Name <input id="entryName" maxlength="100" autocomplete="off"
-          /></label>
-          <label class="row"
+          <label class="row" id="timeRow"
             >Eaten at <input type="datetime-local" id="when" required
           /></label>
           <button id="log" class="primary">Log meal</button>
+          <button id="saveFood" class="secondary">Save to library</button>
+          <div id="saveNote" aria-live="polite"></div>
           <button id="deleteMeal" class="danger" hidden>Delete entry</button>
         </div>
         <button id="discard" class="secondary reset">New scan</button>
@@ -201,21 +203,23 @@
         <div id="entries"></div>
         <div class="pair actions">
           <button class="reset">Scan food</button
-          ><button id="pastAdd">Manual entry</button>
+          ><button id="pastLibrary">Food library</button>
+          <button id="pastAdd">Manual entry</button>
         </div>
         <div id="otherDays"></div>
       </section>
       <section id="library" hidden>
         <div class="between">
-          <h1>Saved foods</h1>
-          <button class="reset">Back to scan</button>
+          <h1>Food library</h1>
+          <button id="closeLibrary">Back to scan</button>
         </div>
-        <p>Choose a previously logged product to enter another serving.</p>
+        <p>Choose a food and enter how much you had.</p>
+        <button id="addFood" class="primary">+ Add food</button>
         <input
           type="search"
           id="search"
-          aria-label="Search saved foods"
-          placeholder="Search products"
+          aria-label="Search food library"
+          placeholder="Search foods and meals"
         />
         <div id="libraryList"></div>
       </section>
@@ -288,10 +292,10 @@
         <p>
           Only the photo you share goes to ChatGPT through Shortcuts. Sharing
           adds a six-digit code to match the response. The Shortcut replaces the
-          clipboard contents. Logged entries stay in this browser or Home Screen
-          app on this device. Clearing its data can erase your history. Photos
-          are never saved in the diary. GitHub serves the app files. It receives
-          no photos or scan results.
+          clipboard contents. Logged entries and library foods stay in this
+          browser or Home Screen app on this device. Clearing its data can erase
+          your history. Photos are never saved in the diary. GitHub serves the
+          app files. It receives no photos or scan results.
         </p>
       </details>
     </dialog>
