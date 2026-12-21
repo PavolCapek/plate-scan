@@ -13,13 +13,13 @@ async (page) => {
       getComputedStyle(document.getElementById("take")).backgroundColor,
       document.querySelector('meta[name="theme-color"]').content,
     ]);
-    check(colors[0] === background && colors[1] === accent, "Sage colors");
+    check(colors[0] === background && colors[1] === accent, "Ink colors");
     check(
-      colors[2] === ((await theme()) === "dark" ? "#151c1a" : "#f7f9f5"),
+      colors[2] === ((await theme()) === "dark" ? "#141519" : "#f9fafb"),
       "browser theme",
     );
   };
-  await checkPalette("rgb(21, 28, 26)", "rgb(181, 203, 180)");
+  await checkPalette("rgb(20, 21, 25)", "rgb(215, 223, 236)");
   await click("manualAdd");
   await page.locator("#entryName").fill("Test meal");
   for (const input of await page
@@ -63,7 +63,7 @@ async (page) => {
   await page.locator("#appearance").selectOption("light");
   await page.reload();
   check((await theme()) === "light", "override after reload");
-  await checkPalette("rgb(247, 249, 245)", "rgb(50, 77, 64)");
+  await checkPalette("rgb(249, 250, 251)", "rgb(32, 38, 51)");
   await click("setup");
   await page.locator("#appearance").selectOption("system");
   check((await theme()) === "dark", "follow system");

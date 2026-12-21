@@ -1,21 +1,21 @@
 :root {
   touch-action: pan-x pan-y;
   color-scheme: light;
-  --green: #324d40;
-  --ink: #202f29;
-  --muted: #52605a;
-  --line: #cfdbd0;
-  --bg: #f7f9f5;
-  --surface: #fbfcfa;
-  --on-green: #f1f7ed;
-  --field-line: #a4b7a9;
-  --tint: #dce8da;
-  --soft: #eaf0e8;
-  --track: #e1e9df;
+  --accent: #202633;
+  --ink: #151922;
+  --muted: #555f70;
+  --line: #d4dae3;
+  --bg: #f9fafb;
+  --surface: #ffffff;
+  --on-accent: #ffffff;
+  --field-line: #97a2b3;
+  --tint: #e1e6ef;
+  --soft: #eff2f6;
+  --track: #e1e6ef;
   --warning: #fff1d7;
   --error: #9d2d27;
-  --bar: #50745d;
-  --limit: #b57827;
+  --bar: #506886;
+  --limit: #b08554;
   --excess: #aa4329;
   font-family: "Helvetica Neue", Arial, sans-serif;
   background: var(--bg);
@@ -66,7 +66,7 @@ a.primary {
   gap: 8px;
   font-weight: 600;
   min-height: 44px;
-  color: var(--green);
+  color: var(--accent);
 }
 button:active,
 a:active {
@@ -122,18 +122,13 @@ header {
   display: grid;
   place-items: center;
   overflow: hidden;
-  border-radius: 11px;
+  border-radius: 8px;
 }
 .hero {
-  background-color: var(--soft);
-  background-image:
-    linear-gradient(90deg, #859c861a 1px, transparent 1px),
-    linear-gradient(#859c861a 1px, transparent 1px);
-  background-size: 27px 27px;
-  background-position: center;
+  background: radial-gradient(ellipse at 50% 35%, var(--surface), var(--tint));
 }
 .hero img {
-  filter: saturate(0.72) drop-shadow(0 6px 6px #131a1110);
+  filter: saturate(0.72) drop-shadow(0 6px 6px #13192210);
 }
 .hero img,
 .preview video,
@@ -156,7 +151,7 @@ header {
     )
   );
   min-height: 180px;
-  background: #10251f;
+  background: #141519;
 }
 #viewfinder .between {
   margin-top: 8px;
@@ -170,7 +165,7 @@ header {
 h1 {
   font-size: 28px;
   line-height: 1.12;
-  letter-spacing: -1px;
+  letter-spacing: -1.6px;
   font-weight: 600;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -199,14 +194,14 @@ a.primary {
   display: flex;
   width: 100%;
   min-height: 54px;
-  border-radius: 11px;
+  border-radius: 8px;
   font-weight: 550;
   font-size: 16px;
 }
 .primary,
 a.primary {
-  color: var(--on-green);
-  background: var(--green);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 .secondary {
   background: transparent;
@@ -228,7 +223,7 @@ h2 {
 .pair button {
   flex: 1;
   background: var(--soft);
-  border-radius: 11px;
+  border-radius: 8px;
   font-size: 14px;
   padding: 4px 11px;
   gap: 4px;
@@ -240,7 +235,7 @@ h2 {
 }
 .eyebrow {
   font-size: 12px;
-  color: var(--green);
+  color: var(--accent);
   font-weight: 700;
   letter-spacing: 1.3px;
   text-transform: uppercase;
@@ -284,7 +279,7 @@ dialog {
   background: var(--surface);
   padding: 18px;
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: 8px;
   margin: 16px 0;
 }
 dialog {
@@ -299,7 +294,7 @@ dialog {
 dialog::backdrop {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  background: #0d252068;
+  background: #14151968;
 }
 dialog h1 {
   font-size: 24px;
@@ -318,7 +313,7 @@ li {
 }
 li::marker {
   font-weight: bold;
-  color: var(--green);
+  color: var(--accent);
 }
 details {
   border-top: 1px solid var(--line);
@@ -369,7 +364,7 @@ dialog > a + p {
   padding: 4px 0 15px;
 }
 #amounts .row:first-child b {
-  color: var(--green);
+  color: var(--accent);
   font-size: 24px;
   letter-spacing: -0.7px;
 }
@@ -418,8 +413,8 @@ dialog > a + p {
   font-size: 14px;
 }
 #review .pair button[aria-pressed="true"] {
-  color: var(--on-green);
-  background: var(--green);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 #review .pair button:only-child {
   flex: none;
@@ -471,8 +466,8 @@ dialog > a + p {
   text-align: left;
   background: var(--tint);
   padding: 14px 16px;
-  box-shadow: inset 0 0 0 1px #8aa08726;
-  border-radius: 11px;
+  box-shadow: inset 0 0 0 1px #8797af26;
+  border-radius: 8px;
 }
 .today .eyebrow {
   display: block;
@@ -546,7 +541,7 @@ header {
   font-size: 14px;
 }
 .weightLine span {
-  color: var(--green);
+  color: var(--accent);
   font-size: 14px;
   font-weight: 600;
 }
@@ -587,7 +582,7 @@ header {
   min-width: 0;
   font-weight: 600;
   max-width: 65%;
-  color: var(--green);
+  color: var(--accent);
   text-align: center;
 }
 .breakdown .row:first-child {
@@ -597,7 +592,7 @@ header {
 }
 .breakdown .row:first-child b {
   font-size: 24px;
-  color: var(--green);
+  color: var(--accent);
 }
 .listItem {
   width: 100%;
@@ -635,7 +630,7 @@ header {
   flex-wrap: wrap;
   border-radius: 11px;
   padding: 6px 12px;
-  color: var(--green);
+  color: var(--accent);
   background: var(--tint);
   margin: 16px 0;
 }
@@ -648,8 +643,8 @@ header {
   font-size: 13px;
 }
 .notice button {
-  background: var(--green);
-  color: var(--on-green);
+  background: var(--accent);
+  color: var(--on-accent);
   border-radius: 10px;
   padding: 0 12px;
 }
@@ -759,7 +754,7 @@ header {
   padding: 0 6px;
 }
 #saveNote:not(:empty) {
-  color: var(--green);
+  color: var(--accent);
   font-size: 14px;
   text-align: center;
   margin: 12px 0;
@@ -792,7 +787,7 @@ header {
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  color: var(--green);
+  color: var(--accent);
   background: var(--tint);
 }
 #updateIcon svg {
@@ -805,7 +800,7 @@ header {
   height: 38px;
   background: transparent;
   border: 4px solid var(--track);
-  border-top-color: var(--green);
+  border-top-color: var(--accent);
   animation: updateSpin 0.9s linear infinite;
 }
 #updateDialog[data-state="busy"] svg {
@@ -842,7 +837,7 @@ header {
 }
 .period [aria-pressed="true"] {
   background: var(--surface);
-  box-shadow: 0 1px 3px #324d4026;
+  box-shadow: 0 1px 3px #20263326;
   font-weight: 750;
 }
 #editProfile {
@@ -980,7 +975,7 @@ header {
   height: 22px;
   min-height: 0;
   margin: 0;
-  accent-color: var(--green);
+  accent-color: var(--accent);
 }
 #targetPreview:not(:empty) {
   margin: 14px 0;
@@ -1017,8 +1012,8 @@ header {
   -webkit-appearance: none;
   padding-right: 21px;
   background-image:
-    linear-gradient(45deg, transparent 50%, var(--green) 50%),
-    linear-gradient(135deg, var(--green) 50%, transparent 50%);
+    linear-gradient(45deg, transparent 50%, var(--accent) 50%),
+    linear-gradient(135deg, var(--accent) 50%, transparent 50%);
   background-repeat: no-repeat;
   background-size: 5px 5px;
   background-position:
@@ -1054,7 +1049,7 @@ header {
   background: var(--soft);
   border-radius: 11px;
   padding: 14px;
-  color: var(--green);
+  color: var(--accent);
 }
 .backupCard {
   margin-bottom: 22px;
@@ -1103,21 +1098,21 @@ header {
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #151c1a;
-  --surface: #19221e;
-  --green: #b5cbb4;
-  --on-green: #19291f;
-  --ink: #edf2eb;
-  --muted: #b3bfb7;
-  --line: #42544a;
-  --field-line: #597065;
-  --tint: #28362f;
-  --soft: #222e29;
-  --track: #38493f;
+  --bg: #141519;
+  --surface: #1c1e24;
+  --accent: #d7dfec;
+  --on-accent: #191e27;
+  --ink: #f5f6fa;
+  --muted: #b4baca;
+  --line: #3a404e;
+  --field-line: #657085;
+  --tint: #2b303b;
+  --soft: #21242c;
+  --track: #2b303b;
   --warning: #513710;
   --error: #ffad9e;
-  --bar: #a1bf9f;
-  --limit: #dabc85;
+  --bar: #abc0df;
+  --limit: #d5ac80;
   --excess: #eda08c;
 }
 dialog {
@@ -1129,7 +1124,7 @@ dialog {
 }
 .appearance select {
   font: inherit;
-  color: var(--green);
+  color: var(--accent);
   background: var(--soft);
   border: 1px solid var(--line);
   padding: 0 12px;
