@@ -94,6 +94,18 @@ async (page) => {
     "age limit",
   );
   await field("age").fill("35");
+  await field("goal").selectOption("gain");
+  await el("targetPreview")
+    .filter({ hasText: "Muscle gain · +134 kcal/day" })
+    .waitFor();
+  await field("pace").selectOption("moderate");
+  await el("targetPreview")
+    .filter({ hasText: "Muscle gain · +267 kcal/day" })
+    .waitFor();
+  await field("pace").selectOption("gradual");
+  await el("targetPreview").filter({ hasText: "128 g" }).waitFor();
+  await fit();
+  await field("goal").selectOption("lose");
   await el("targetPreview").filter({ hasText: "2,405 kcal" }).waitFor();
   await fit();
   await el("saveProfile").click();

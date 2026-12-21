@@ -113,3 +113,16 @@ test("failed read-back cannot promote a Cloudflare file", async () => {
   );
   assert.deepEqual(actions, ["POST", "PUT"]);
 });
+
+test("older strength gain snapshots remain readable when the new split cannot fit", () => {
+  const saved = {
+    ...profile, sex: "female", age: 80, height: 150, weight: 160,
+    training: "strength", goal: "gain", pace: "gradual",
+  };
+  assert.throws(() => recommendations(saved), /split/);
+  const old = recommendations(saved, { legacy: true }).targets;
+  validate({
+    meals: [], foods: [],
+    targets: { profile: saved, baseline: old, changes: { "2026-04-01": old } },
+  });
+});

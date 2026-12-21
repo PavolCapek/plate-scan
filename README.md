@@ -30,7 +30,9 @@ Open **History → Set up targets** to preview a personal plan. Enter age in yea
 
 ### Calculation
 
-[Health Canada's equations](https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables/equations-estimate-energy-requirement.html) estimate maintenance for adults aged 19 and over. Gradual changes adjust this by 10% up to 300 kcal/day. Moderate changes use 20% up to 500 kcal/day. These are app defaults for weight loss or gain. They do not predict a particular rate of weight change.
+[Health Canada's equations](https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables/equations-estimate-energy-requirement.html) estimate maintenance for adults aged 19 and over. Except for strength training with weight gain, gradual changes adjust this by 10% up to 300 kcal/day. Moderate changes use 20% up to 500 kcal/day. These are app defaults for weight loss or gain. They do not predict a particular rate of weight change.
+
+**Strength + Gain weight** uses 1.6 g protein/kg/day, based on a [meta-analysis of resistance training studies](https://pubmed.ncbi.nlm.nih.gov/28698222/). Gradual adds 5% up to 150 kcal/day and Moderate adds 10% up to 300 kcal/day. These conservative app defaults reflect [evidence on surplus size and fat gain](https://pmc.ncbi.nlm.nih.gov/articles/PMC10620361/). Existing users can review and save their profile to apply the new calculation from today.
 
 The training presets in [targets.mjs](docs/targets.mjs) set protein by weight and divide remaining energy between fat and carbs within [EFSA reference ranges](https://www.efsa.europa.eu/sites/default/files/2017_09_DRVs_summary_report.pdf). The presets are estimates for general fitness. The fibre goal (at least 25 g/day) and saturated fat limit (10% of target energy) follow [WHO guidance](https://www.who.int/news-room/fact-sheets/detail/healthy-diet).
 

@@ -195,7 +195,7 @@ export function editProfile(record, onSaved) {
       pace: maintain ? null : controls.pace.value,
     };
     try {
-      const { maintenance, targets } = recommendations(profile);
+      const { maintenance, targets, muscleGain } = recommendations(profile);
       preview.append(
         element("h2", "Daily targets"),
         element(
@@ -203,6 +203,14 @@ export function editProfile(record, onSaved) {
           "Estimated maintenance · " + number(maintenance) + " kcal",
         ),
       );
+      if (muscleGain)
+        preview.append(
+          element(
+            "small",
+            "Muscle gain · +" + number(targets.kcal - maintenance) +
+              " kcal/day · 1.6 g protein/kg",
+          ),
+        );
       for (const [key, value] of Object.entries(targets)) {
         const row = element("div", null, "between");
         const amount =

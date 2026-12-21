@@ -115,7 +115,14 @@ export function validate(data) {
       "goal",
       "pace",
     ]);
-    recommendations(targets.profile);
+    // Older gain profiles may only fit the original calorie and macro ranges.
+    try {
+      recommendations(targets.profile);
+    } catch (error) {
+      if (targets.profile.training !== "strength" || targets.profile.goal !== "gain")
+        throw error;
+      recommendations(targets.profile, { legacy: true });
+    }
     const fields = keys.filter((k) => k !== "sugar");
     function amounts(row) {
       shape(row, fields);

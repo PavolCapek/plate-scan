@@ -140,3 +140,19 @@ test("initial targets cover earlier meals, same-day edits keep the baseline, wee
   assert.equal(latest.profile.weight, 78);
   assert.equal(Object.keys(latest.changes).length, 2);
 });
+
+test("strength gain adjusts protein and both surplus percentages and caps", () => {
+  for (const [pace, pct, cap] of [
+    ["gradual", 0.05, 150],
+    ["moderate", 0.1, 300],
+  ]) {
+    for (const activity of ["inactive", "very"]) {
+      const { maintenance, targets: t } = estimate({
+        training: "strength", goal: "gain", activity, pace,
+      });
+      close(t.kcal - maintenance, activity === "very" ? cap : maintenance * pct);
+      close(t.protein, 128);
+      close(4 * (t.protein + t.carbs) + 9 * t.fat, t.kcal);
+    }
+  }
+});

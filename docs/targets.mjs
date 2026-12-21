@@ -26,11 +26,11 @@ const trainingSplits = {
   mixed: [1.3, 0.275],
 };
 
-export function nutrientTargets(kcal, weight, training) {
+export function nutrientTargets(kcal, weight, training, muscleGain = false) {
   const split = trainingSplits[training];
   if (!Array.isArray(split)) throw Error("Choose a training type.");
   const [perKg, preferredFat] = split;
-  const protein = weight * perKg;
+  const protein = weight * (muscleGain ? 1.6 : perKg);
   const available = kcal - 4 * protein;
   // Intersect fat's 20–35% range with the energy left after 45–60% carbs.
   const minFat = Math.max(0.2 * kcal, available - 0.6 * kcal);
@@ -50,16 +50,8 @@ export function nutrientTargets(kcal, weight, training) {
   };
 }
 
-export function recommendations({
-  sex,
-  age,
-  height,
-  weight,
-  activity,
-  training,
-  goal,
-  pace,
-}) {
+export function recommendations(profile, { legacy = false } = {}) {
+  const { sex, age, height, weight, activity, training, goal, pace } = profile;
   if (!Number.isInteger(age) || age < 19 || age > 120)
     throw Error("Targets are for adults 19 and over. Check your age.");
   if (!Number.isFinite(height) || height < 80 || height > 260)
@@ -78,17 +70,23 @@ export function recommendations({
     );
   const [base, years, cm, kg] = row;
   const maintenance = base + years * age + cm * height + kg * weight;
-  const step =
-    pace === "moderate"
-      ? Math.min(maintenance * 0.2, 500)
-      : Math.min(maintenance * 0.1, 300);
+  const muscleGain = !legacy && training === "strength" && goal === "gain";
+  const moderate = pace === "moderate";
+  const [fraction, cap] = muscleGain
+    ? moderate ? [0.1, 300] : [0.05, 150]
+    : moderate ? [0.2, 500] : [0.1, 300];
+  const step = Math.min(maintenance * fraction, cap);
   const kcal =
     maintenance + (goal === "maintain" ? 0 : goal === "gain" ? step : -step);
   if (Math.round(kcal) <= 1200)
     throw Error(
       "The estimate is too low for automatic targets. Check your profile or ask a dietitian.",
     );
-  return { maintenance, targets: nutrientTargets(kcal, weight, training) };
+  return {
+    maintenance,
+    muscleGain,
+    targets: nutrientTargets(kcal, weight, training, muscleGain),
+  };
 }
 
 export function weekDates(day) {
