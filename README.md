@@ -1,6 +1,10 @@
 # Plate Scan
 
-[Open Plate Scan](https://pavolcapek.github.io/plate-scan/) in iPhone Safari. Scan a plate or product label, correct the portion and tap **Log meal**.
+[Open Plate Scan](https://pavolcapek.github.io/plate-scan/) in iPhone Safari. Describe a meal or scan a plate or product label, correct the portion and tap **Log meal**.
+
+## Describe a meal
+
+Replace the older image-only **Scan food** Shortcut using **Setup → Download Scan food**. Tap **Describe meal** below **Choose from photos**. Enter the foods and any known amounts, then tap **Share description → Scan food**. The prompt asks ChatGPT to use stated amounts and estimate missing portions. Tap **Import result**, check the weights and nutrition, then **Log meal**.
 
 ## First scan
 
@@ -37,7 +41,7 @@ Use ordinary logging during pregnancy or breastfeeding, with a prescribed diet o
 - Tap **History** on the home screen. Pick a date, use the arrows or open a day from the weekly chart. Tap a meal to edit its amounts, change its date or delete it. Missing nutrients appear as a dash. An asterisk marks a partial sum.
 - Tap **Back** at the top left to leave a screen. To backfill a meal, choose **Manual entry** or **Food library** from home and set **Eaten at** before logging.
 - **Setup → Appearance** follows the system by default. Choose **Light** or **Dark** to override it on this device.
-- Use **Setup → Check for updates** or tap **Update now** when offered. Finish any scan or edit first. Starting with 2.2.1, the app shows installation progress and reloads. **Update successful** appears once with the version now running, even if you had to reopen the app. If the update stalls, close and reopen Plate Scan and check the version in Setup. Keep the existing Home Screen app and Shortcut.
+- Use **Setup → Check for updates** or tap **Update now** when offered. Finish any scan or edit first. Starting with 2.2.1, the app shows installation progress and reloads. **Update successful** appears once with the version now running, even if you had to reopen the app. If the update stalls, close and reopen Plate Scan and check the version in Setup. Keep the existing Home Screen app.
 - Meals, library foods, your current profile and dated targets are stored in IndexedDB in the installed app or browser on this device. The profile stays out of the scan Shortcut. Use the same Home Screen app consistently. Removing the app or clearing site data can erase the log. There is no account sync. Reviews from the original prototype were never stored.
 
 ## Backup and restore
@@ -61,6 +65,6 @@ Open **Setup → Backup & restore** in the Home Screen app where you log meals. 
 
 ## Data flow
 
-The page resizes the selected image locally and adds a six-digit reference strip to the copy it shares. The Shortcut sends that copy to ChatGPT through Apple Intelligence and replaces the clipboard contents with its reply. Account settings apply to ChatGPT. The page reads the reply when you request it. Optional backups send encrypted data and backup metadata to a private Cloudflare Worker. Photos are excluded.
+The page resizes the selected image locally and adds a six-digit reference strip to the copy it shares. The Shortcut sends that copy or your typed description with its six-digit code to ChatGPT through Apple Intelligence and replaces the clipboard contents with its reply. Account settings apply to ChatGPT. The page reads the reply when you request it. Optional backups send encrypted data and backup metadata to a private Cloudflare Worker. Photos are excluded.
 
 See [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for development and verification.

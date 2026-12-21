@@ -73,8 +73,9 @@ function show(next) {
   $(screen).hidden = false;
   window.scrollTo(0, 0);
 }
-function clearPhoto() {
+function clearScan() {
   pending = null;
+  $("description").value = "";
   if ($("photo").src) URL.revokeObjectURL($("photo").src);
   $("photo").removeAttribute("src");
   $("paste").value = "";
@@ -87,7 +88,7 @@ function reset() {
   $("saveFood").onclick = $("entryName").oninput = null;
   $("entryName").value = "";
   $("discard").onclick = reset;
-  clearPhoto();
+  clearScan();
   $("portion").replaceChildren();
   $("amounts").replaceChildren();
   $("foodName").textContent = "";
@@ -127,15 +128,19 @@ $("copy").onclick = async () => {
   }
 };
 
+function scanId() {
+  return String(
+    100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000),
+  );
+}
+
 // Add a visible identifier because iOS can discard names and metadata on share.
 function prepare(image, width, height) {
   const scale = Math.min(1, 1800 / Math.max(width, height));
   const w = Math.round(width * scale),
     h = Math.round(height * scale);
   if (w < 140 || h < 140) throw Error();
-  const id = String(
-    100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000),
-  );
+  const id = scanId();
   const canvas = document.createElement("canvas");
   const strip = Math.round(Math.max(42, w * 0.069));
   canvas.width = w;
@@ -232,7 +237,7 @@ async function picked(event) {
   if (!file) return;
   event.target.value = "";
   const started = Date.now();
-  $("choose").disabled = $("take").disabled = true;
+  $("describe").disabled = $("choose").disabled = $("take").disabled = true;
   const task = (pending = {});
   message("Preparing your photo…");
   const image = new Image();
@@ -252,30 +257,56 @@ async function picked(event) {
   } finally {
     URL.revokeObjectURL(image.src);
     if (pending === task) pending = null;
-    $("choose").disabled = $("take").disabled = false;
+    $("describe").disabled = $("choose").disabled = $("take").disabled = false;
   }
 }
 $("choose").onclick = () => $("gallery").click();
 $("capture").onchange = $("gallery").onchange = picked;
 
+const description = $("description");
+$("describe").onclick = $("editDescription").onclick = () => {
+  description.value = pending?.description || "";
+  $("submitDescription").disabled = !description.value.trim();
+  $("mealDialog").showModal();
+};
+description.oninput = () => {
+  $("submitDescription").disabled = !description.value.trim();
+};
+$("cancelDescription").onclick = () => $("mealDialog").close();
+$("mealForm").onsubmit = (event) => {
+  event.preventDefault();
+  const text = description.value.trim();
+  if (!text) return;
+  $("mealDialog").close();
+  clearScan();
+  readyToShare({ id: scanId(), description: text }, Date.now());
+};
+
 function readyToShare(prepared, started) {
   pending = { ...prepared, started };
-  $("photo").src = URL.createObjectURL(pending.file);
+  const photo = !!pending.file;
+  $("photo").parentElement.hidden = !photo;
+  $("editDescription").hidden = photo;
+  $("shareLabel").textContent = photo ? "Share photo" : "Share description";
+  if (photo) $("photo").src = URL.createObjectURL(pending.file);
   $("code").textContent = "Scan " + pending.id;
   $("sendTitle").textContent = "Send to Scan food";
-  $("guide").textContent =
-    "Tap Share photo and choose Scan food to send this photo to ChatGPT.";
+  $("guide").textContent = photo
+    ? "Tap Share photo and choose Scan food to send this photo to ChatGPT."
+    : "Tap Share description and choose Scan food to send your description to ChatGPT.";
   $("forward").className = "primary";
   $("import").className = "secondary";
   $("send").insertBefore($("forward"), $("import"));
   show("send");
-  sharePhoto(true);
+  shareScan(photo);
 }
-$("forward").onclick = () => sharePhoto(false);
-async function sharePhoto(automatic) {
+$("forward").onclick = () => shareScan(false);
+async function shareScan(automatic) {
   const scan = pending;
-  if (!scan?.file || scan.sharing) return;
-  const payload = { files: [scan.file] };
+  if (!scan || scan.sharing) return;
+  const payload = scan.file
+    ? { files: [scan.file] }
+    : { text: `SCAN ${scan.id}\n${scan.description}` };
   message();
   scan.sharing = true;
   $("forward").disabled = true;
@@ -285,7 +316,7 @@ async function sharePhoto(automatic) {
       (navigator.canShare && !navigator.canShare(payload))
     ) {
       message(
-        "This browser can’t share photos. Open Plate Scan in Safari on your iPhone.",
+        "This browser can’t share this meal. Open Plate Scan in Safari on your iPhone.",
       );
       return;
     }
@@ -296,7 +327,7 @@ async function sharePhoto(automatic) {
     if (automatic && error.name === "NotAllowedError") return;
     // iOS can report AbortError even after Scan food has copied its reply.
     if (error.name !== "AbortError") {
-      message("Couldn’t open Share. Tap Share photo to try again.");
+      message("Couldn’t open Share. Try sharing again.");
       return;
     }
   } finally {
@@ -315,6 +346,8 @@ function receive(text, scan) {
   if (!scan || scan !== pending) return;
   try {
     const data = parseScan(text, scan.id);
+    if (scan.description && data.kind !== "plate")
+      throw Error("Expected a meal estimate. Share the description again.");
     review(data, { seconds: Math.round((Date.now() - scan.started) / 1000) });
   } catch (error) {
     message(error.message);
@@ -487,7 +520,7 @@ function review(
     back,
   } = {},
 ) {
-  clearPhoto();
+  clearScan();
   $("review").classList.toggle(
     "manualEntry",
     food.kind === "manual" && !editor && !entry,
@@ -529,8 +562,7 @@ function review(
   $("saveFood").textContent = original ? "Save changes" : "Save to library";
   $("saveNote").textContent = "";
   $("deleteMeal").textContent = editor ? "Remove from library" : "Delete entry";
-  $("elapsed").textContent =
-    seconds != null ? seconds + " s from photo selection to review" : "";
+  $("elapsed").textContent = seconds != null ? seconds + " s to review" : "";
   $("entryName").value = food.name;
   $("when").value = entry?.when ?? when;
   $("deleteMeal").hidden = !entry && !original;

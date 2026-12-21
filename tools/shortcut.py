@@ -27,7 +27,7 @@ workflow = {
     'WFWorkflowMinimumClientVersionString': '900',
     'WFWorkflowTypes': ['ActionExtension'],
     'WFWorkflowHasShortcutInputVariables': True,
-    'WFWorkflowInputContentItemClasses': ['WFImageContentItem'],
+    'WFWorkflowInputContentItemClasses': ['WFImageContentItem', 'WFStringContentItem'],
     'WFWorkflowOutputContentItemClasses': [],
     'WFWorkflowHasOutputFallback': False,
     'WFWorkflowImportQuestions': [],

@@ -90,6 +90,11 @@
         <button class="secondary" id="choose">
           <svg><use href="#image" /></svg>Choose from photos
         </button>
+        <button class="secondary" id="describe" aria-haspopup="dialog">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M4 20l1-5L17 3l4 4L9 19zM14 6l4 4" /></svg
+          >Describe meal
+        </button>
         <div class="pair actions">
           <button id="products">
             Food library <svg><use href="#arrow" /></svg>
@@ -130,11 +135,15 @@
         <div class="preview">
           <img id="photo" alt="Photo to send to Scan food" />
         </div>
+        <button id="editDescription" class="secondary" hidden>
+          Edit description
+        </button>
         <div class="eyebrow" id="code"></div>
         <h1 id="sendTitle">Send to Scan food</h1>
         <p id="guide"></p>
         <button id="forward" class="primary">
-          <svg><use href="#share" /></svg>Share photo
+          <svg><use href="#share" /></svg
+          ><span id="shareLabel">Share photo</span>
         </button>
         <button id="import" class="secondary">Import result</button>
         <div id="manual" hidden>
@@ -423,6 +432,31 @@
       </section>
       <button id="backupBack" hidden>Back to backup options</button>
     </dialog>
+    <dialog id="mealDialog" aria-labelledby="mealTitle">
+      <form id="mealForm">
+        <h1 id="mealTitle">Describe meal</h1>
+        <label for="description"
+          >Include amounts you know. ChatGPT will estimate the rest.</label
+        >
+        <textarea
+          id="description"
+          rows="4"
+          placeholder="150 g cooked rice, grilled chicken and broccoli"
+          required
+          autofocus
+        ></textarea>
+        <p>
+          Choose Scan food in Share. For text, install the latest Shortcut from
+          Setup.
+        </p>
+        <button class="primary" id="submitDescription" disabled>
+          Share description
+        </button>
+        <button class="plain" type="button" id="cancelDescription">
+          Cancel
+        </button>
+      </form>
+    </dialog>
     <dialog id="instructions" aria-labelledby="setupTitle">
       <div class="between">
         <h1 id="setupTitle">Setup</h1>
@@ -466,27 +500,30 @@
         >Download Scan food</a
       >
       <p>
-        Take or choose a photo. If the Share menu doesn’t open, tap
-        <strong>Share photo</strong>. Choose <strong>Scan food</strong>. When it
-        finishes, tap <strong>Import result</strong>. Tap
-        <strong>Paste</strong> if your iPhone asks.
+        For meal descriptions, replace older copies of Scan food with this
+        version. Take or choose a photo, or tap Describe meal. If the Share menu
+        doesn’t open, tap
+        <strong>Share photo</strong> or <strong>Share description</strong>.
+        Choose <strong>Scan food</strong>. When it finishes, tap
+        <strong>Import result</strong>. Tap <strong>Paste</strong> if your
+        iPhone asks.
       </p>
       <details>
         <summary>Can’t find the Shortcut?</summary>
         <p>
           Open Scan food in Shortcuts. In Details enable Show in Share Sheet and
-          accept Images. In the Share menu, use Edit Actions to add it to
-          favourites.
+          accept Images and Text. In the Share menu, use Edit Actions to add it
+          to favourites.
         </p>
       </details>
       <details>
         <summary>Build it manually</summary>
         <p>
-          Create a Shortcut called Scan food that receives images from the Share
-          menu. Add Use Model, choose ChatGPT, insert the Shortcut Input
-          variable as an image and append the instructions below. Set output to
-          Text and turn off Follow Up. Add Copy to Clipboard with the model
-          response and Local Only enabled.
+          Create a Shortcut called Scan food that receives images and text from
+          the Share menu. Add Use Model, choose ChatGPT, insert the Shortcut
+          Input variable and append the instructions below. Set output to Text
+          and turn off Follow Up. Add Copy to Clipboard with the model response
+          and Local Only enabled.
         </p>
         <button id="copy" class="secondary">Copy instructions</button
         ><textarea
@@ -497,14 +534,15 @@
         ></textarea>
       </details>
       <details>
-        <summary>Where does my photo go?</summary>
+        <summary>What do I share?</summary>
         <p>
-          Only the photo you share goes to ChatGPT through Shortcuts. Sharing
-          adds a six-digit code to match the response. The Shortcut replaces the
-          clipboard contents. Your profile, logged meals and library foods stay
-          in this browser or Home Screen app on this device. Clearing its data
-          can erase your history. Photos are never saved in the diary. GitHub
-          serves the app files. It receives no photos or scan results.
+          Only the photo or description you share goes to ChatGPT through
+          Shortcuts. Sharing adds a six-digit code to match the response. The
+          Shortcut replaces the clipboard contents. Your profile, logged meals
+          and library foods stay in this browser or Home Screen app on this
+          device. Clearing its data can erase your history. Photos are never
+          saved in the diary. GitHub serves the app files. It receives no
+          photos, meal descriptions or scan results.
         </p>
       </details>
     </dialog>

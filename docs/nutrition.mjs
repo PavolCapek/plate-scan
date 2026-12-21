@@ -34,7 +34,7 @@ function nutrients(row) {
     values[key] = n;
   }
   if (values.kcal == null)
-    throw Error("Calories are missing. Try a clearer photo.");
+    throw Error("Calories are missing. Try sharing again.");
   return values;
 }
 export function parseScan(text, id) {
@@ -55,10 +55,10 @@ export function parseScan(text, id) {
   }
   if (String(data?.scan) !== id)
     throw Error(
-      "That result doesn’t match this photo. Share it again and paste the new result.",
+      "That result doesn’t match this scan. Share it again and paste the new result.",
     );
   if (data.kind === "retry")
-    throw Error(title(data.reason, "Try a closer photo."));
+    throw Error(title(data.reason, "Try sharing again."));
   if (data.kind === "label" && ["g", "ml"].includes(data.unit)) {
     const basis = positive(data.basis);
     return {
@@ -89,9 +89,7 @@ export function parseScan(text, id) {
       }),
     };
   }
-  throw Error(
-    "Couldn’t read this scan. Try a clearer photo of the plate or label.",
-  );
+  throw Error("Couldn’t read this scan. Share the meal again.");
 }
 export function totals(food, amounts) {
   const rows = food.kind === "plate" ? food.items : [food];
