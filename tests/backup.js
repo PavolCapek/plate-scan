@@ -24,75 +24,66 @@ async (page) => {
       },
     });
     const real = window.fetch;
-    const files = new Map();
-    let pending,
-      number = 0;
-    window.stats = { uploads: 0, deletes: 0, connected: false };
+    const files = JSON.parse(sessionStorage.getItem("mock") || "[]");
+    window.stats = JSON.parse(
+      sessionStorage.getItem("stats") ||
+        '{"uploads":0,"deletes":0,"connected":false}',
+    );
+    const save = () => {
+      sessionStorage.setItem("mock", JSON.stringify(files));
+      sessionStorage.setItem("stats", JSON.stringify(window.stats));
+    };
     window.fetch = async (url, options = {}) => {
-      if (!String(url).startsWith("https://www.googleapis.com/"))
-        return real(url, options);
       if (
-        options.headers.Authorization !== "Bearer fake-token" ||
-        options.cache !== "no-store"
+        !String(url).startsWith(
+          "https://plate-scan-backup.platescan-pc-518317.workers.dev/",
+        )
       )
-        throw Error("Drive authorization");
-      if (window.expired) return new Response("", { status: 401 });
-      const { pathname, searchParams } = new URL(url);
-      const id = pathname.split("/").pop();
+        return real(url, options);
+      if (options.headers.Authorization !== "Bearer " + "X".repeat(43))
+        return new Response(null, { status: 401 });
+      if (!navigator.onLine) throw TypeError("Offline");
+      window.stats.connected = true;
+      const [, , id, part] = new URL(url).pathname.split("/");
+      const file = files.find((f) => f.id === id);
       const json = (data) => new Response(JSON.stringify(data));
-      if (id === "about") {
-        window.stats.connected = true;
-        return json({
-          user: { permissionId: "account", displayName: "Test account" },
-        });
+      if (!id && options.method === "GET")
+        return json(files.filter((f) => f.ready).reverse());
+      if (!id) {
+        const copy = {
+          ...JSON.parse(options.body),
+          id: crypto.randomUUID(),
+          createdTime: Date.now(),
+        };
+        files.push(copy);
+        return json(copy);
       }
-      switch (options.method) {
-        case "POST": {
-          pending = JSON.parse(options.body);
-          if (
-            pending.parents[0] !== "appDataFolder" ||
-            !pending.name.endsWith(".pending")
-          )
-            throw Error("wrong folder");
-          return new Response(null, {
-            headers: {
-              Location:
-                "https://www.googleapis.com/upload/drive/v3/files?upload_id=test",
-            },
-          });
+      if (part === "verify") {
+        file.ready = true;
+        stats.uploads++;
+        const previous = files.find(
+          (f) =>
+            f !== file &&
+            f.ready &&
+            f.day === file.day &&
+            f.device === file.device,
+        );
+        if (previous) {
+          files.splice(files.indexOf(previous), 1);
+          stats.deletes++;
         }
-        case "PUT": {
-          const bytes = options.body;
-          if (new TextDecoder().decode(bytes).includes("Test lunch"))
-            throw Error("plaintext");
-          const file = {
-            id: String(++number),
-            size: String(bytes.length),
-            name: pending.name,
-            createdTime: new Date().toISOString(),
-          };
-          files.set(file.id, { file, bytes });
-          return json(file);
-        }
-        case "PATCH":
-          files.get(id).file.name = JSON.parse(options.body).name;
-          window.stats.uploads++;
-          return json({});
-        case "DELETE":
-          if (!files.delete(id)) throw Error("missing backup");
-          window.stats.deletes++;
-          return new Response(null, { status: 204 });
-        default:
-          if (id === "files" && searchParams.get("spaces") === "appDataFolder")
-            return json({
-              files: Array.from(files.values(), (row) => row.file),
-            });
-          if (window.corrupt && searchParams.get("alt") === "media")
-            return new Response(new Uint8Array(files.get(id).bytes.length));
-          if (searchParams.get("alt") === "media")
-            return new Response(files.get(id).bytes);
-          throw Error("unexpected Drive request");
+        save();
+        return new Response(null, { status: 204 });
       }
+      if (options.method === "PUT") {
+        if (new TextDecoder().decode(options.body).includes("Test lunch"))
+          throw Error("plaintext");
+        file.bytes = Array.from(options.body);
+        return new Response(null, { status: 204 });
+      }
+      return new Response(
+        window.corrupt ? new Uint8Array(file.size) : new Uint8Array(file.bytes),
+      );
     };
   });
   await page.reload();
@@ -198,38 +189,17 @@ async (page) => {
     "file round trip",
   );
   check(
-    await page.evaluate(() => !window.google && !stats.connected),
-    "Google contacted during file export",
+    await page.evaluate(() => !stats.connected),
+    "Cloudflare contacted during file export",
   );
   await page.context().setOffline(false);
-  await page.evaluate(() => {
-    window.google = {
-      accounts: {
-        oauth2: {
-          initTokenClient(opts) {
-            if (
-              opts.scope !== "https://www.googleapis.com/auth/drive.appdata" ||
-              opts.include_granted_scopes !== false
-            )
-              throw Error("scope");
-            return {
-              requestAccessToken() {
-                opts.callback({ access_token: "fake-token", expires_in: 3600 });
-              },
-            };
-          },
-          hasGrantedAllScopes() {
-            return true;
-          },
-        },
-      },
-    };
-  });
-  await click("driveConnect");
-  await status("Allow access");
-  await click("driveConnect");
-  await el("driveActions").waitFor();
-  await click("driveAuto");
+  await el("connectionCode").fill("Y".repeat(43));
+  await click("cloudConnect");
+  await status("Check your connection code");
+  await el("connectionCode").fill("X".repeat(43));
+  await click("cloudConnect");
+  await el("cloudActions").waitFor();
+  await click("cloudAuto");
   await unlock();
   await status("Backup verified");
   await click("backupClose");
@@ -237,12 +207,17 @@ async (page) => {
   await page.context().setOffline(true);
   await page.evaluate(() => diary.saveMeal({ ...entry, id: "second" }));
   await page.context().setOffline(false);
+  await page.reload();
+  await page.evaluate(async () => {
+    window.diary = await import("./diary.mjs");
+    window.entry = (await diary.listMeals()).find((m) => m.id === "meal");
+  });
   await page.waitForFunction(() => stats.uploads === 2 && stats.deletes === 1);
   await click("setup");
   await click("openBackup");
-  await click("driveAuto");
+  await click("cloudAuto");
   await page.evaluate(() => diary.removeMeal("meal"));
-  await click("driveRestore");
+  await click("cloudRestore");
   await click("chooseCopy");
   await unlock(true);
   await el("incomingSummary").filter({ hasText: "2 meals" }).waitFor();
@@ -250,9 +225,9 @@ async (page) => {
   await status("Diary restored");
   check(
     await page.evaluate(async () => (await diary.listMeals()).length === 2),
-    "Drive restore",
+    "Cloudflare restore",
   );
-  await click("driveSave");
+  await click("cloudSave");
   await unlock(false, "another password");
   await status("Wrong password");
   check(
@@ -265,7 +240,7 @@ async (page) => {
     settings: JSON.stringify(localStorage),
     diary: JSON.stringify(await diary.snapshot()),
   }));
-  await click("driveReset");
+  await click("cloudReset");
   await page.evaluate(() => (window.corrupt = true));
   await unlock(false, newPassword);
   await status("verification failed");
@@ -283,10 +258,10 @@ async (page) => {
     )) === before.diary,
     "reset changed local records",
   );
-  await el("driveAuto").filter({ hasText: "Turn off" }).waitFor();
+  await el("cloudAuto").filter({ hasText: "Turn off" }).waitFor();
   await page.evaluate(() => diary.saveMeal({ ...entry, id: "after-reset" }));
   await page.waitForFunction(() => stats.uploads === 4 && stats.deletes === 2);
-  await click("driveRestore");
+  await click("cloudRestore");
   await el("backupChoose").waitFor();
   check(
     (await el("backupList").locator("option").count()) === 2,
@@ -298,21 +273,26 @@ async (page) => {
   await unlock(true, newPassword);
   await el("incomingSummary").filter({ hasText: "3 meals" }).waitFor();
   await click("backupBack");
-  await click("driveRestore");
+  await click("cloudRestore");
   await el("backupList").selectOption({ index: 1 });
   await click("chooseCopy");
   await unlock(true);
   await el("incomingSummary").filter({ hasText: "2 meals" }).waitFor();
   await click("backupBack");
-  await page.evaluate(() => (window.expired = true));
-  await click("driveRestore");
-  await status("expired");
-  await el("driveConnect").waitFor();
+  await click("cloudDisconnect");
+  await status("Disconnected");
+  await page.reload();
+  check(
+    await page.evaluate(
+      async () => !(await (await import("./diary.mjs")).loadCloud()),
+    ),
+    "forgotten credentials persisted",
+  );
   check(
     await page.evaluate(
       () =>
         !JSON.stringify(localStorage).match(
-          /fake-token|only for testing|replacement password|Test lunch/,
+          /X{43}|only for testing|replacement password|Test lunch/,
         ),
     ),
     "local storage leak",
@@ -320,7 +300,7 @@ async (page) => {
   check(!errors.length, errors.join(","));
   return {
     passed: true,
-    drive: await page.evaluate(() => stats),
+    cloud: await page.evaluate(() => stats),
     offline: true,
   };
 }

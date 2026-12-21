@@ -6,7 +6,7 @@ import {
   passwordKey,
   validate,
 } from "../docs/backup.mjs";
-import { retention, Drive } from "../docs/drive.mjs";
+import { Cloud } from "../docs/cloud.mjs";
 import { recommendations } from "../docs/targets.mjs";
 import { libraryFood } from "../docs/diary.mjs";
 
@@ -99,70 +99,17 @@ test("reject malformed, duplicate, implicit, extra and empty records", () => {
   assert.throws(() => validate({ meals: [], foods: [], targets: null }));
 });
 
-test("retain 30 daily copies per device including today's verified replacement", () => {
-  const files = Array.from({ length: 35 }, (_, i) => ({
-    device: "A",
-    day: String(35 - i),
-  }));
-  const other = { device: "B", day: "35" };
-  const pending = {
-    device: "A",
-    day: "35",
-    pending: true,
-    createdTime: new Date().toISOString(),
-  };
-  const extra = { ...files[1] };
-  const all = [other, pending, files[0], files[1], extra, ...files.slice(2)];
-  assert.deepEqual(retention(all, "A", "35"), [
-    files[0],
-    extra,
-    ...files.slice(30),
-  ]);
-  assert.deepEqual(retention(files, "A", "36"), files.slice(29));
-});
-
-test("failed read-back cannot promote a Drive file or remove the prior backup", async () => {
-  const drive = new Drive("test", 100);
+test("failed read-back cannot promote a Cloudflare file", async () => {
+  const client = new Cloud("test");
   const actions = [];
-  drive.request = async (_, options) => {
-    actions.push(options.method);
-    return new Response('{"id":"test","size":1}', {
-      headers: {
-        Location:
-          "https://www.googleapis.com/upload/drive/v3/files?upload_id=test",
-      },
-    });
+  client.request = async (path, method) => {
+    actions.push(method);
+    return Response.json({ id: "test" });
   };
-  drive.download = async () => new Uint8Array([0]);
+  client.download = async () => new Uint8Array([0]);
   await assert.rejects(
-    drive.upload(new Uint8Array([1]), "A", [
-      { device: "A", pending: true, createdTime: "2025-01-01" },
-    ]),
+    client.upload(new Uint8Array([1]), "A"),
     /verification failed/,
   );
   assert.deepEqual(actions, ["POST", "PUT"]);
-});
-
-test("Drive picker follows pagination and ignores unrelated files", async () => {
-  const drive = new Drive("test", 100);
-  let page = 0;
-  drive.request = async (url) => {
-    const params = new URL(url).searchParams;
-    assert.equal(params.get("spaces"), "appDataFolder");
-    assert.equal(params.get("pageToken"), page ? "page2" : null);
-    return Response.json(
-      page++
-        ? {
-            files: [
-              {
-                name:
-                  "platescan-" + crypto.randomUUID() + "-2026-05-01.platescan",
-              },
-            ],
-          }
-        : { files: [{ name: "unknown" }], nextPageToken: "page2" },
-    );
-  };
-  assert.equal((await drive.list()).length, 1);
-  assert.equal(page, 2);
 });

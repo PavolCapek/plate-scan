@@ -8,10 +8,10 @@
     />
     <meta name="theme-color" content="#fafbf6" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' blob: data:; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; style-src 'self' https://accounts.google.com/gsi/style 'sha256-88QphsXJQwxKP9xXR175ZSMzpaq6Swzj9u3QQ+G2Wig='; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://plate-scan-backup.platescan-pc-518317.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>Plate Scan</title>
     <link rel="manifest" href="manifest.webmanifest" />
@@ -344,26 +344,39 @@
           device. Photos stay out of backups.
         </p>
         <section class="backupCard">
-          <h2>Google Drive</h2>
-          <p id="driveState"></p>
-          <p id="driveLast"></p>
-          <button class="primary" id="driveConnect">
-            Connect Google Drive
-          </button>
-          <div id="driveActions" hidden>
-            <button class="primary" id="driveSave">Back up now</button>
-            <button class="secondary" id="driveRestore">
-              Restore from Drive
+          <h2>Cloudflare</h2>
+          <p id="cloudState"></p>
+          <p id="cloudLast"></p>
+          <div id="cloudLogin">
+            <label
+              >Connection code<input
+                id="connectionCode"
+                type="password"
+                autocomplete="current-password"
+                autocapitalize="none"
+                spellcheck="false"
+            /></label>
+            <button class="primary" id="cloudConnect">
+              Connect Cloudflare
             </button>
-            <button id="driveAuto"></button>
-            <button id="driveReset">Reset backup password</button>
+            <small
+              >Enter your private code once per device. Keep it in Passwords for
+              recovery.</small
+            >
           </div>
-          <button id="driveDisconnect" hidden>Disconnect</button>
+          <div id="cloudActions" hidden>
+            <button class="primary" id="cloudSave">Back up now</button>
+            <button class="secondary" id="cloudRestore">
+              Restore from Cloudflare
+            </button>
+            <button id="cloudAuto"></button>
+            <button id="cloudReset">Reset backup password</button>
+          </div>
+          <button id="cloudDisconnect" hidden>Disconnect</button>
           <small
-            >Drive keeps the latest backup for each of the last 30 days you
-            backed up on this device. Automatic backup runs while the app is
-            open and connected. Reconnect after reopening or when access
-            expires.</small
+            >Keep 30 daily backups per device and password history. Automatic
+            backup remembers your key on this device and resumes when you open
+            the app. Disconnect to forget access.</small
           >
         </section>
         <h2>Backup file</h2>
@@ -376,7 +389,9 @@
         <input type="file" id="backupFile" hidden />
       </section>
       <section id="backupChoose" hidden>
-        <label>Choose a Drive backup<select id="backupList"></select></label>
+        <label
+          >Choose a Cloudflare backup<select id="backupList"></select
+        ></label>
         <button class="primary" id="chooseCopy">Continue</button>
       </section>
       <section id="backupUnlock" hidden>

@@ -1,5 +1,7 @@
 import {
   diaryChanges,
+  loadCloud,
+  saveCloud,
   snapshot,
   revision,
   replaceDiary,
@@ -11,10 +13,10 @@ import {
   maxBytes,
   passwordKey,
 } from "./backup.mjs";
-import { connectDrive, loadGoogle } from "./drive.mjs";
+import { Cloud } from "./cloud.mjs";
 
 const $ = (id) => document.getElementById(id);
-const storageKey = "plate-scan-backup-v1";
+const storageKey = "plate-scan-cloud-v1";
 const time = (value) =>
   new Date(value).toLocaleString(undefined, {
     dateStyle: "medium",
@@ -42,29 +44,26 @@ export function setupBackups(safeToReplace, refresh) {
   const dialog = $("backupDialog");
   const password = $("backupPassword"),
     repeat = $("backupRepeat");
-  let drive,
+  let cloud,
     key,
     keyDevice,
     retry,
-    expiry,
-    signin,
     busy = false,
     verifiedRevision,
     prepared,
     preview,
     source;
   let mode,
-    googleReady = false,
     dirty = false,
     failed = false;
-  const connected = () => drive?.active;
+  const connected = () => Boolean(cloud);
   const automatic = () => {
     const settings = preferences();
     return (
       connected() &&
       key &&
       settings.device === keyDevice &&
-      settings.auto === drive.user.permissionId
+      settings.auto === true
     );
   };
   const status = (text) => {
@@ -72,18 +71,14 @@ export function setupBackups(safeToReplace, refresh) {
   };
 
   function render() {
-    if (drive && !drive.active) {
-      key = drive = null;
-      clearTimeout(expiry);
-    }
     const settings = preferences();
     const active = connected(),
       auto = automatic();
     const paused = settings.auto && !auto;
     const hint = paused
-      ? "Automatic backup paused. Reconnect and unlock to resume."
+      ? "Automatic backup paused. Connect and resume to continue."
       : failed
-        ? "Drive backup needs attention."
+        ? "Cloudflare backup needs attention."
         : auto && dirty
           ? "Changes waiting for backup."
           : auto
@@ -91,33 +86,22 @@ export function setupBackups(safeToReplace, refresh) {
             : "Automatic backup off";
     $("backupReminder").textContent = hint;
     $("setup").classList.toggle("needsBackup", Boolean(paused || failed));
-    $("driveState").textContent =
-      (active
-        ? "Connected · " + (drive.user.displayName || "Google Drive")
-        : "Disconnected") +
-      " · " +
-      hint;
-    $("driveLast").textContent =
-      settings.last && (!active || drive.user.permissionId === settings.account)
-        ? "Last verified on this device · " + time(settings.last)
-        : "No verified backup on this device yet.";
-    $("driveActions").hidden = !active;
-    $("driveConnect").hidden = active;
-    $("driveDisconnect").hidden = !active && !paused;
-    $("driveDisconnect").textContent = active
-      ? "Disconnect"
-      : "Turn off automatic backup";
-    $("driveConnect").textContent = googleReady
-      ? "Continue with Google"
-      : "Connect Google Drive";
-    $("driveAuto").textContent = auto
+    $("cloudState").textContent =
+      (active ? "Connected" : "Disconnected") + " · " + hint;
+    $("cloudLast").textContent = settings.last
+      ? "Last verified on this device · " + time(settings.last)
+      : "No verified backup on this device yet.";
+    $("cloudActions").hidden = !active;
+    $("cloudLogin").hidden = active;
+    $("cloudDisconnect").hidden = !active;
+    $("cloudAuto").textContent = auto
       ? "Turn off automatic backup"
       : paused
         ? "Resume automatic backup"
         : "Turn on automatic backup";
     for (const button of dialog.querySelectorAll("button"))
       button.disabled = busy;
-    $("backupClose").disabled = busy && !signin;
+    $("backupClose").disabled = busy;
     $("openBackup").disabled = !safeToReplace();
     if ($("openBackup").disabled)
       $("backupReminder").textContent = "Finish your scan or edit first.";
@@ -199,11 +183,24 @@ export function setupBackups(safeToReplace, refresh) {
     render();
     schedule();
   });
-  window.addEventListener("storage", (event) => {
-    if (event.key === storageKey && !automatic()) key = null;
+  async function resume() {
+    const saved = await loadCloud();
+    const settings = preferences();
+    cloud = saved ? new Cloud(saved.code) : null;
+    keyDevice = saved?.device;
+    key = settings.auto && keyDevice === settings.device ? saved?.key : null;
+    verifiedRevision = saved?.revision;
     render();
+    dirty = Boolean(automatic());
+    schedule(200);
+  }
+  window.addEventListener("storage", (event) => {
+    if (event.key === storageKey)
+      resume().catch(() => {
+        failed = true;
+        render();
+      });
   });
-
   // Serialize uploads and restores across tabs, in particular during cleanup.
   function exclusive(action) {
     return navigator.locks
@@ -214,20 +211,18 @@ export function setupBackups(safeToReplace, refresh) {
     const background = secret === key;
     return exclusive(() => {
       if (background && !automatic()) return;
-      if (!connected()) throw Error("Reconnect Google Drive to continue.");
+      if (!connected()) throw Error("Reconnect Cloudflare to continue.");
       return writeBackup(secret, auto, reset);
     });
   }
   async function writeBackup(secret, auto, reset) {
     const settings = preferences();
-    const session = drive;
-    const account = session.user.permissionId;
-    if (settings.auto && settings.auto !== account)
-      throw Error(
-        "A different account has automatic backup enabled. Disconnect and use the original account.",
-      );
+    const session = cloud;
+    const connection = await loadCloud();
+    if (connection?.code !== session.code)
+      throw Error("Reconnect Cloudflare to continue.");
     // A reset starts a separate retention history. Commit the new identifier
-    // only after Drive has returned and promoted the verified ciphertext.
+    // only after Cloudflare has returned and promoted the verified ciphertext.
     const device = reset
       ? crypto.randomUUID()
       : (settings.device ?? crypto.randomUUID());
@@ -239,11 +234,19 @@ export function setupBackups(safeToReplace, refresh) {
       // A typo on reconnect must never replace a recoverable daily copy.
       if (latest && secret !== key)
         await decryptBackup(await session.download(latest), secret);
-      const result = await session.upload(bytes, device, previous);
+      const result = await session.upload(bytes, device);
       const fresh = preferences();
       if (fresh.device !== settings.device || fresh.auto !== settings.auto)
         throw Error("Backup settings changed. Reconnect to continue.");
-      save({ device, account, last: Date.now(), auto: auto ? account : null });
+      if ((await loadCloud())?.code !== session.code)
+        throw Error("Connection changed.");
+      await saveCloud({
+        code: session.code,
+        device,
+        key: auto ? secret : null,
+        revision: current.revision,
+      });
+      save({ device, last: Date.now(), auto });
       verifiedRevision = current.revision;
       key = auto ? secret : null;
       keyDevice = device;
@@ -276,60 +279,51 @@ export function setupBackups(safeToReplace, refresh) {
   };
   $("backupClose").onclick = () => dialog.close();
   dialog.oncancel = (event) => {
-    if (busy && !signin) event.preventDefault();
+    if (busy) event.preventDefault();
   };
   dialog.onclose = () => {
-    signin?.abort();
+    $("connectionCode").value = "";
     show();
     schedule();
   };
   $("backupBack").onclick = () => {
+    $("connectionCode").value = "";
     show();
     schedule();
   };
 
-  $("driveConnect").onclick = () =>
-    run(
-      googleReady ? "Waiting for Google…" : "Loading Google sign-in…",
-      async () => {
-        if (!googleReady) {
-          await loadGoogle();
-          googleReady = true;
-          return "Continue to allow access only to Plate Scan’s private Drive folder.";
-        }
-        signin = new AbortController();
-        render();
-        try {
-          const session = await connectDrive(signin.signal);
-          if (signin.signal.aborted || !dialog.open) return;
-          drive = session;
-        } finally {
-          signin = null;
-        }
-        clearTimeout(expiry);
-        expiry = setTimeout(
-          render,
-          Math.max(0, drive.expires - Date.now()) + 100,
-        );
-        return "Connected. Choose a backup or restore option.";
-      },
-    );
-
-  function disable() {
+  $("cloudConnect").onclick = () =>
+    run("Connecting…", async () => {
+      const code = $("connectionCode").value.trim();
+      if (!/^[a-zA-Z0-9_-]{43}$/.test(code))
+        throw Error("Enter the connection code from your setup file.");
+      const session = new Cloud(code);
+      await session.list();
+      await saveCloud({ code });
+      cloud = session;
+      $("connectionCode").value = "";
+      save({ ...preferences(), auto: false });
+      show();
+      return "Connected. Choose a backup or restore option.";
+    });
+  async function disable() {
     key = null;
     clearTimeout(retry);
-    if (preferences().auto) save({ ...preferences(), auto: null });
+    save({ ...preferences(), auto: false });
+    if (cloud) await saveCloud({ code: cloud.code });
   }
-  $("driveDisconnect").onclick = () => {
-    disable();
-    drive = null;
-    clearTimeout(expiry);
-    failed = false;
-    show();
-    status(
-      "Disconnected on this device. Existing Drive backups are unchanged.",
+  $("cloudDisconnect").onclick = () =>
+    run("Disconnecting…", () =>
+      exclusive(async () => {
+        await saveCloud(null);
+        cloud = key = null;
+        clearTimeout(retry);
+        save({ ...preferences(), auto: false, disconnected: Date.now() });
+        failed = false;
+        show();
+        return "Disconnected. Existing backups are unchanged.";
+      }),
     );
-  };
   function unlock(action, file) {
     source = file;
     mode = action;
@@ -346,7 +340,7 @@ export function setupBackups(safeToReplace, refresh) {
       : "Use at least 12 characters. Keep this password safe. It can’t be recovered. " +
         (action === "export"
           ? ""
-          : "Use the same password for each Drive backup from this device.");
+          : "Use the same password for each Cloudflare backup from this device.");
     $("repeatLabel").hidden = restore;
     $("unlockCopy").textContent = restore
       ? "Preview backup"
@@ -358,24 +352,28 @@ export function setupBackups(safeToReplace, refresh) {
     if (action === "reset") {
       $("unlockTitle").textContent = "Reset backup password";
       $("unlockHint").textContent =
-        "Choose a new password of at least 12 characters and keep it safe. Plate Scan will back up this diary and restart automatic backup after verification. Older copies stay in Drive and still require their original password.";
+        "Choose a new password of at least 12 characters and keep it safe. Plate Scan will back up this diary and restart automatic backup after verification. Older copies stay in Cloudflare and still require their original password.";
       $("unlockCopy").textContent = "Reset and back up";
     }
     show("backupUnlock");
     password.focus();
   }
 
-  $("driveReset").onclick = () => unlock("reset");
-  $("driveSave").onclick = () =>
+  $("cloudReset").onclick = () => unlock("reset");
+  $("cloudSave").onclick = () =>
     automatic() ? run("Backing up…", () => upload(key, true)) : unlock("save");
-  $("driveAuto").onclick = () => {
+  $("cloudAuto").onclick = () => {
     if (!automatic()) return unlock("auto");
-    disable();
-    show();
+    run("Turning off…", () =>
+      exclusive(async () => {
+        await disable();
+        show();
+      }),
+    );
   };
-  $("driveRestore").onclick = () =>
+  $("cloudRestore").onclick = () =>
     run("Finding backups…", async () => {
-      const files = (await drive.list()).filter((f) => !f.pending);
+      const files = (await cloud.list()).filter((f) => !f.pending);
       if (!files.length) return "No Plate Scan backups found in this account.";
       const list = $("backupList");
       list.replaceChildren(
@@ -426,7 +424,7 @@ export function setupBackups(safeToReplace, refresh) {
         const bytes =
           source instanceof File
             ? new Uint8Array(await source.arrayBuffer())
-            : await drive.download(source);
+            : await cloud.download(source);
         const incoming = await decryptBackup(bytes, secret);
         const local = await snapshot();
         preview = { data: incoming.data, revision: local.revision };
@@ -454,7 +452,7 @@ export function setupBackups(safeToReplace, refresh) {
       const message = await upload(secret, reset || mode === "auto", reset);
       show();
       return reset
-        ? "Password reset. Backup verified on Google Drive. Automatic backup is on."
+        ? "Password reset. Backup verified on Cloudflare. Automatic backup is on."
         : message;
     });
   $("replaceDiary").onclick = () =>
@@ -462,7 +460,7 @@ export function setupBackups(safeToReplace, refresh) {
       if (!safeToReplace()) throw Error("Finish your scan or edit first.");
       await exclusive(async () => {
         await replaceDiary(preview.data, preview.revision);
-        disable();
+        await disable();
       });
       failed = false;
       refresh();
@@ -470,5 +468,6 @@ export function setupBackups(safeToReplace, refresh) {
       return "Diary restored. Automatic backup is off.";
     });
   render();
+  run("Checking connection…", resume);
   return () => busy || dialog.open;
 }

@@ -117,7 +117,7 @@ function transact(stores, mode, action) {
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const db = open.result;
-      const writing = mode === "readwrite";
+      const writing = mode === "readwrite" && !stores.includes("meta");
       let tx;
       try {
         tx = db.transaction(writing ? [...stores, "meta"] : stores, mode);
@@ -232,3 +232,11 @@ export function replaceDiary(data, expectedRevision) {
     return stamp;
   });
 }
+
+// Connection and non-extractable CryptoKey are local only, outside snapshots.
+export const loadCloud = () =>
+  transact(["meta"], "readonly", (store) => store.get("cloud"));
+export const saveCloud = (value) =>
+  transact(["meta"], "readwrite", (store) =>
+    value ? store.put(value, "cloud") : store.delete("cloud"),
+  );
