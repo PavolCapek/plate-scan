@@ -270,6 +270,10 @@ input {
   max-width: 100%;
   min-height: 44px;
 }
+#description {
+  font-size: max(18px, 1rem);
+  line-height: 1.35;
+}
 textarea {
   width: 100%;
   margin-top: 8px;

@@ -434,12 +434,13 @@
     </dialog>
     <dialog id="mealDialog" aria-labelledby="mealTitle">
       <form id="mealForm">
-        <h1 id="mealTitle" tabindex="-1" autofocus>Describe meal</h1>
+        <h1 id="mealTitle">Describe meal</h1>
         <label for="description"
           >Include amounts you know. ChatGPT will estimate the rest.</label
         >
         <textarea
           id="description"
+          autofocus
           rows="4"
           placeholder="150 g cooked rice, grilled chicken and broccoli"
           required

@@ -15,30 +15,28 @@ async (page) => {
   });
   await page.setViewportSize({ width: 375, height: 812 });
   await page.reload();
-  await page.click("#describe");
-  if (
-    !(await page
-      .locator("#mealTitle")
-      .evaluate((el) => el === document.activeElement))
-  )
-    throw Error(
-      "Opening the dialog should focus its heading, not the keyboard",
-    );
-  await page.click("#description");
-  if (
-    !(await page
+  const scale = await page.evaluate(() => visualViewport.scale);
+  async function openDescription(button) {
+    await page.click(button);
+    const ready = await page
       .locator("#description")
       .evaluate(
-        (el) =>
+        (el, initialScale) =>
           el === document.activeElement &&
-          parseFloat(getComputedStyle(el).fontSize) >= 16,
-      ))
-  )
-    throw Error("Description must accept focus at a readable size");
+          parseFloat(getComputedStyle(el).fontSize) >= 18 &&
+          visualViewport.scale === initialScale,
+        scale,
+      );
+    if (!ready) throw Error("Expected immediate text focus without zoom");
+  }
+  await openDescription("#describe");
+  await page.keyboard.type("Rice");
+  if ((await page.inputValue("#description")) !== "Rice")
+    throw Error("Typing should work without a second tap");
   await page.fill("#description", "   ");
   if (await page.isEnabled("#submitDescription")) throw Error("Blank meal");
   await page.click("#cancelDescription");
-  await page.click("#describe");
+  await openDescription("#describe");
   const meals = [
     "Rice and chicken",
     "150 g rice and chicken",
@@ -52,7 +50,7 @@ async (page) => {
     if (!/^SCAN \d{6}\n/.test(text) || text.slice(12) !== meal)
       throw Error(text);
     if (meal !== meals.at(-1)) {
-      await page.click("#editDescription");
+      await openDescription("#editDescription");
       if ((await page.inputValue("#description")) !== meal)
         throw Error("Lost draft");
     }
