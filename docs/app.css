@@ -1,25 +1,22 @@
 :root {
   color-scheme: light;
-  --green: #104c40;
-  --ink: #172e29;
-  --muted: #50635e;
-  --line: #dbe3da;
-  --bg: #fafbf6;
-  --surface: white;
-  --on-green: white;
-  --field-line: #bdcfc6;
-  --tint: #e6f0e2;
-  --soft: #eff5ec;
-  --track: #e6eee8;
-  --hero: #e4eedf;
-  --dot: #bed3bd;
+  --green: #324d40;
+  --ink: #202f29;
+  --muted: #52605a;
+  --line: #cfdbd0;
+  --bg: #f7f9f5;
+  --surface: #fbfcfa;
+  --on-green: #f1f7ed;
+  --field-line: #a4b7a9;
+  --tint: #dce8da;
+  --soft: #eaf0e8;
+  --track: #e1e9df;
   --warning: #fff1d7;
   --error: #9d2d27;
-  --bar: #20745a;
+  --bar: #50745d;
   --limit: #b57827;
   --excess: #aa4329;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: "Helvetica Neue", Arial, sans-serif;
   background: var(--bg);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
@@ -82,7 +79,7 @@ svg {
   height: 21px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.9;
+  stroke-width: 1.65;
   stroke-linecap: round;
   stroke-linejoin: round;
   flex: none;
@@ -101,10 +98,15 @@ header {
 }
 #home {
   font-size: 21px;
-  font-weight: 750;
-  letter-spacing: -0.8px;
+  font-weight: 650;
+  letter-spacing: -0.7px;
   color: var(--ink);
   gap: 10px;
+}
+#setup,
+.historyLink,
+.pair button {
+  font-weight: 500;
 }
 #setup {
   font-size: 15px;
@@ -119,12 +121,18 @@ header {
   display: grid;
   place-items: center;
   overflow: hidden;
-  border-radius: 26px;
+  border-radius: 11px;
 }
 .hero {
-  background-color: var(--hero);
-  background-image: radial-gradient(var(--dot) 0.9px, transparent 1px);
-  background-size: 16px 16px;
+  background-color: var(--soft);
+  background-image:
+    linear-gradient(90deg, #859c861a 1px, transparent 1px),
+    linear-gradient(#859c861a 1px, transparent 1px);
+  background-size: 27px 27px;
+  background-position: center;
+}
+.hero img {
+  filter: saturate(0.72) drop-shadow(0 6px 6px #131a1110);
 }
 .hero img,
 .preview video,
@@ -159,10 +167,10 @@ header {
   text-align: center;
 }
 h1 {
-  font-size: clamp(26px, 7vw, 32px);
+  font-size: 28px;
   line-height: 1.12;
-  letter-spacing: -1.15px;
-  font-weight: 740;
+  letter-spacing: -1px;
+  font-weight: 600;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -181,7 +189,8 @@ p {
   text-wrap: pretty;
 }
 #start p {
-  max-width: 342px;
+  max-width: 324px;
+  line-height: 1.5;
 }
 .primary,
 .secondary,
@@ -189,9 +198,9 @@ a.primary {
   display: flex;
   width: 100%;
   min-height: 54px;
-  border-radius: 16px;
-  letter-spacing: -0.2px;
-  font-size: 17px;
+  border-radius: 11px;
+  font-weight: 550;
+  font-size: 16px;
 }
 .primary,
 a.primary {
@@ -199,7 +208,8 @@ a.primary {
   background: var(--green);
 }
 .secondary {
-  background: var(--surface);
+  background: transparent;
+  color: var(--ink);
   border: 1px solid var(--line);
   margin-top: 10px;
 }
@@ -208,7 +218,7 @@ a.primary {
 }
 h2 {
   font-size: 18px;
-  font-weight: 680;
+  font-weight: 600;
   letter-spacing: -0.45px;
 }
 .pair {
@@ -217,7 +227,7 @@ h2 {
 .pair button {
   flex: 1;
   background: var(--soft);
-  border-radius: 13px;
+  border-radius: 11px;
   font-size: 14px;
   padding: 4px 11px;
   gap: 4px;
@@ -240,7 +250,7 @@ h2 {
 }
 #status {
   background: var(--warning);
-  border-radius: 14px;
+  border-radius: 11px;
   margin: 0 auto 15px;
   padding: 12px 16px;
   font-size: 15px;
@@ -269,7 +279,7 @@ dialog {
   background: var(--surface);
   padding: 18px;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 11px;
   margin: 16px 0;
 }
 dialog {
@@ -383,7 +393,7 @@ dialog > a + p {
 }
 .revert {
   flex: 0 0 44px;
-  border-radius: 12px;
+  border-radius: 11px;
   background: var(--tint);
 }
 .revert svg {
@@ -454,14 +464,19 @@ dialog > a + p {
   text-align: left;
   background: var(--tint);
   padding: 14px 16px;
-  border-radius: 17px;
+  box-shadow: inset 0 0 0 1px #8aa08726;
+  border-radius: 11px;
 }
 .today .eyebrow {
   display: block;
-  font-size: 11px;
+  font-size: 10px;
+  letter-spacing: 1.9px;
+  font-weight: 600;
   margin-bottom: 4px;
 }
 .today strong {
+  color: var(--ink);
+  font-weight: 600;
   font-size: 18px;
   letter-spacing: -0.45px;
 }
@@ -487,6 +502,7 @@ header {
   margin-bottom: 16px;
 }
 .actions button {
+  color: var(--ink);
   justify-content: center;
   text-align: center;
 }
@@ -529,7 +545,7 @@ header {
 }
 .weighed {
   background: var(--soft);
-  border-radius: 12px;
+  border-radius: 11px;
   padding: 8px 10px;
   margin-top: 8px;
 }
@@ -547,13 +563,13 @@ header {
 .dateNav {
   margin: 14px 0;
   background: var(--tint);
-  border-radius: 15px;
+  border-radius: 11px;
   padding: 4px 6px;
 }
 .dateNav button {
   width: 44px;
   background: var(--surface);
-  border-radius: 12px;
+  border-radius: 11px;
 }
 #prev svg {
   transform: rotate(180deg);
@@ -610,7 +626,7 @@ header {
 .notice {
   font-size: 14px;
   flex-wrap: wrap;
-  border-radius: 14px;
+  border-radius: 11px;
   padding: 6px 12px;
   color: var(--green);
   background: var(--tint);
@@ -713,7 +729,7 @@ header {
   font-size: 14px;
   min-width: 48px;
   background: var(--tint);
-  border-radius: 12px;
+  border-radius: 11px;
 }
 .referenceRow {
   margin: 12px 0;
@@ -811,7 +827,7 @@ header {
   flex: 1;
   background: var(--tint);
   padding: 3px;
-  border-radius: 14px;
+  border-radius: 11px;
 }
 .period button {
   flex: 1;
@@ -819,7 +835,7 @@ header {
 }
 .period [aria-pressed="true"] {
   background: var(--surface);
-  box-shadow: 0 1px 3px #104c4026;
+  box-shadow: 0 1px 3px #324d4026;
   font-weight: 750;
 }
 #editProfile {
@@ -962,7 +978,7 @@ header {
 #targetPreview:not(:empty) {
   margin: 14px 0;
   padding: 14px;
-  border-radius: 14px;
+  border-radius: 11px;
   background: var(--soft);
   font-size: 15px;
 }
@@ -1029,7 +1045,7 @@ header {
 #backupDialog #backupStatus:not(:empty),
 .backupCard {
   background: var(--soft);
-  border-radius: 16px;
+  border-radius: 11px;
   padding: 14px;
   color: var(--green);
 }
@@ -1080,24 +1096,22 @@ header {
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #101917;
-  --surface: #1c2926;
-  --green: #91e3bf;
-  --on-green: #0c3025;
-  --ink: #edf6f1;
-  --muted: #b3c8bf;
-  --line: #364942;
-  --field-line: #567168;
-  --tint: #213c33;
-  --soft: #23332f;
-  --track: #364d44;
-  --hero: #1b302a;
-  --dot: #365248;
+  --bg: #151c1a;
+  --surface: #19221e;
+  --green: #b5cbb4;
+  --on-green: #19291f;
+  --ink: #edf2eb;
+  --muted: #b3bfb7;
+  --line: #42544a;
+  --field-line: #597065;
+  --tint: #28362f;
+  --soft: #222e29;
+  --track: #38493f;
   --warning: #513710;
   --error: #ffad9e;
-  --bar: #6ed6ac;
-  --limit: #f0bc68;
-  --excess: #ff927d;
+  --bar: #a1bf9f;
+  --limit: #dabc85;
+  --excess: #eda08c;
 }
 dialog {
   color: var(--ink);
@@ -1113,7 +1127,7 @@ dialog {
   border: 1px solid var(--line);
   padding: 0 12px;
   min-height: 44px;
-  border-radius: 12px;
+  border-radius: 11px;
 }
 #back {
   font-size: 18px;

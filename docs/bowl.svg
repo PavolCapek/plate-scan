@@ -30,7 +30,8 @@
  <path stroke="#413427" stroke-width="3" stroke-linecap="round" d="M-14 -27l2 2M0 -34l-1 3M5 -20l3 -1M-10 1l2 -1M4 3l2 2M16 -6l-3 1M-12 30l-1 3M-4 23l3 2M6 38l4 -1"/>
 </g>
 <g fill="#ffbf3e" stroke="#e59c2d" stroke-width="1"><circle cx="123" cy="162" r="7"/><circle cx="135" cy="176" r="7"/><circle cx="118" cy="175" r="6"/><circle cx="151" cy="171" r="7"/><circle cx="145" cy="187" r="6"/><circle cx="161" cy="182" r="7"/><circle cx="171" cy="171" r="6"/></g>
-<g stroke="#215c47" stroke-width="3" stroke-linecap="round" fill="none">
+<style>@media (prefers-color-scheme: dark) { #frame { stroke: #b5cbb4 } }</style>
+<g id="frame" stroke="#324d40" stroke-width="3" stroke-linecap="round" fill="none">
  <path d="M37 69V50Q37 36 51 36H68 M252 36H269Q283 36 283 50V69M283 168V186Q283 200 269 200H252 M68 200H51Q37 200 37 186V168"/>
 </g>
 </svg>

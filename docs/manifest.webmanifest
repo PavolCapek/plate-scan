@@ -1,8 +1,8 @@
 {
   "name":"Plate Scan", "short_name":"Plate Scan", "id":"./",
   "description":"Review a plate or nutrition label using Scan food on iPhone.",
-  "start_url":"./","scope":"./","display":"standalone","background_color":"#fafbf6",
-  "theme_color":"#fafbf6",
+  "start_url":"./","scope":"./","display":"standalone","background_color":"#f7f9f5",
+  "theme_color":"#f7f9f5",
   "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},
            {"src":"icon-512.png","sizes":"512x512","type":"image/png"}]
 }
