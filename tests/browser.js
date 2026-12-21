@@ -44,6 +44,7 @@ async (page) => {
       (await page.locator("#forward.primary").isEnabled()),
     "silent manual fallback",
   );
+  check(await page.evaluate(() => visualViewport.scale === 1), "gallery scale");
   await button("Share photo").click();
   check(
     (await page.getByRole("status").textContent()).includes("Couldn’t open"),
@@ -175,4 +176,4 @@ async (page) => {
     "unexpected network requests/errors: " + JSON.stringify([sent, errors]),
   );
   return { jpeg, errors, sent, passed: true };
-}
+};

@@ -1,4 +1,5 @@
 :root {
+  touch-action: pan-x pan-y;
   color-scheme: light;
   --green: #324d40;
   --ink: #202f29;
@@ -50,7 +51,7 @@ a {
 button,
 a {
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
   -webkit-tap-highlight-color: transparent;
   text-decoration: none;
 }
@@ -296,6 +297,8 @@ dialog {
   overscroll-behavior: contain;
 }
 dialog::backdrop {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   background: #0d252068;
 }
 dialog h1 {

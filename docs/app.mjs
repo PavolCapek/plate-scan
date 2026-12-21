@@ -22,6 +22,11 @@ import { setupUpdates } from "./updates.mjs";
 import { targetsFor, weekDates } from "./targets.mjs";
 import { editProfile, progressCard, renderWeek } from "./progress.mjs";
 
+// WebKit can allow pinch gestures despite the viewport scale limits.
+document.addEventListener("gesturestart", (event) => event.preventDefault(), {
+  passive: false,
+});
+
 const $ = (id) => document.getElementById(id);
 const make = (tag, text, cls) => {
   const node = document.createElement(tag);
