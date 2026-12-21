@@ -57,7 +57,7 @@ async (page) => {
       !(await page.evaluate(() => window.sent)),
     "lost edit",
   );
-  await el("discard").click();
+  await el("back").click();
   await el("setup").click();
   await el("checkUpdate").click();
   await el("updateDialog").filter({ hasText: "Installing update" }).waitFor();

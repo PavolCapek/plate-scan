@@ -90,7 +90,7 @@ async (page) => {
     (await meals().count()) === 1 && (await summary()).includes("151 kcal"),
     "edit in place",
   );
-  await click("Back to scan");
+  await click("Back");
   await scan({
     kind: "label",
     name: "Test whey",
@@ -110,6 +110,7 @@ async (page) => {
   await el("entries").getByText("Test whey").click();
   await click("Save changes");
   await wait("#entries button");
+  await click("Back");
   await click("Food library");
   await wait("#libraryList button");
   check(
@@ -117,7 +118,8 @@ async (page) => {
       !(await el("libraryList").innerText()).includes("Test whey"),
     "logging or editing a label added it to the library",
   );
-  await click("Back to history");
+  await click("Back");
+  await el("openHistory").click();
   await el("entries").getByText("Test whey").click();
   await click("Save to library");
   await el("saveNote")
@@ -125,7 +127,7 @@ async (page) => {
     .waitFor();
   await click("Cancel");
   await wait("#entries button");
-  await click("Back to scan");
+  await click("Back");
   await click("Food library");
   await wait("#libraryList button");
   await el("libraryList").getByText("Test plate").click();
@@ -161,6 +163,7 @@ async (page) => {
   await click("Today");
   await wait("#entries button");
   check((await summary()).includes("268 kcal"), "other day not changed");
+  await click("Back");
   await click("Manual entry");
   await el("entryName").fill("Milk");
   await page.getByRole("textbox", { name: "Calories kcal" }).fill("120");

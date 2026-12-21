@@ -54,6 +54,9 @@
         <button id="home" aria-label="Plate Scan home">
           <img src="icon.svg" width="34" height="34" alt="" />Plate Scan
         </button>
+        <button id="back" hidden>
+          <svg aria-hidden="true"><use href="#arrow" /></svg>Back
+        </button>
         <button id="setup">
           <svg><use href="#help" /></svg>Setup
         </button>
@@ -174,10 +177,7 @@
         <button id="discard" class="secondary reset">New scan</button>
       </section>
       <section id="history" hidden>
-        <div class="between">
-          <h1>History</h1>
-          <button class="reset">Back to scan</button>
-        </div>
+        <h1>History</h1>
         <div class="between historyTools">
           <div class="period" role="group" aria-label="History period">
             <button id="dayView" aria-pressed="true">Day</button>
@@ -214,19 +214,10 @@
             <button id="today">Today</button>
           </div>
           <div id="entries"></div>
-          <div class="pair actions">
-            <button class="reset">Scan food</button
-            ><button id="pastLibrary">Food library</button>
-            <button id="pastAdd">Manual entry</button>
-          </div>
-          <div id="otherDays"></div>
         </div>
       </section>
       <section id="library" hidden>
-        <div class="between">
-          <h1>Food library</h1>
-          <button id="closeLibrary">Back to scan</button>
-        </div>
+        <h1>Food library</h1>
         <p>Choose a food and enter how much you had.</p>
         <button id="addFood" class="primary">+ Add food</button>
         <input
@@ -437,6 +428,14 @@
         <h1 id="setupTitle">Setup</h1>
         <button class="close" aria-label="Close setup">×</button>
       </div>
+      <label class="between appearance"
+        >Appearance
+        <select id="appearance">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
       <div class="version">
         <span id="version"></span>
         <button id="checkUpdate">Check for updates</button>

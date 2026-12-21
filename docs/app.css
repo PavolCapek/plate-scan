@@ -5,6 +5,19 @@
   --muted: #50635e;
   --line: #dbe3da;
   --bg: #fafbf6;
+  --surface: white;
+  --on-green: white;
+  --field-line: #bdcfc6;
+  --tint: #e6f0e2;
+  --soft: #eff5ec;
+  --track: #e6eee8;
+  --hero: #e4eedf;
+  --dot: #bed3bd;
+  --warning: #fff1d7;
+  --error: #9d2d27;
+  --bar: #20745a;
+  --limit: #b57827;
+  --excess: #aa4329;
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   background: var(--bg);
@@ -109,8 +122,8 @@ header {
   border-radius: 26px;
 }
 .hero {
-  background-color: #e4eedf;
-  background-image: radial-gradient(#bed3bd 0.9px, transparent 1px);
+  background-color: var(--hero);
+  background-image: radial-gradient(var(--dot) 0.9px, transparent 1px);
   background-size: 16px 16px;
 }
 .hero img,
@@ -123,7 +136,7 @@ header {
   min-width: 0;
 }
 .preview {
-  background: #e5ebe3;
+  background: var(--track);
   margin-bottom: 16px;
 }
 #viewfinder .preview {
@@ -182,11 +195,11 @@ a.primary {
 }
 .primary,
 a.primary {
-  color: white;
+  color: var(--on-green);
   background: var(--green);
 }
 .secondary {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   margin-top: 10px;
 }
@@ -203,7 +216,7 @@ h2 {
 }
 .pair button {
   flex: 1;
-  background: #eaf1e7;
+  background: var(--soft);
   border-radius: 13px;
   font-size: 14px;
   padding: 4px 11px;
@@ -226,7 +239,7 @@ h2 {
   margin-top: 12px;
 }
 #status {
-  background: #fff1d7;
+  background: var(--warning);
   border-radius: 14px;
   margin: 0 auto 15px;
   padding: 12px 16px;
@@ -240,9 +253,9 @@ h2 {
 textarea,
 input {
   font-size: 16px;
-  border: 1px solid #bdcfc6;
+  border: 1px solid var(--field-line);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
   padding: 10px;
   max-width: 100%;
   min-height: 44px;
@@ -253,7 +266,7 @@ textarea {
 }
 .panel,
 dialog {
-  background: white;
+  background: var(--surface);
   padding: 18px;
   border: 1px solid var(--line);
   border-radius: 20px;
@@ -277,7 +290,7 @@ dialog h1 {
 .close {
   font-size: 26px;
   width: 44px;
-  background: #eff3ef;
+  background: var(--soft);
   border-radius: 100%;
 }
 ol {
@@ -371,7 +384,7 @@ dialog > a + p {
 .revert {
   flex: 0 0 44px;
   border-radius: 12px;
-  background: #e6f0e2;
+  background: var(--tint);
 }
 .revert svg {
   width: 19px;
@@ -388,7 +401,7 @@ dialog > a + p {
   font-size: 14px;
 }
 #review .pair button[aria-pressed="true"] {
-  color: white;
+  color: var(--on-green);
   background: var(--green);
 }
 #review .pair button:only-child {
@@ -439,7 +452,7 @@ dialog > a + p {
   width: 100%;
   margin-bottom: 16px;
   text-align: left;
-  background: #e6f0e2;
+  background: var(--tint);
   padding: 14px 16px;
   border-radius: 17px;
 }
@@ -491,7 +504,7 @@ header {
   margin-top: 16px;
 }
 #logControls .danger {
-  color: #9d2d27;
+  color: var(--error);
   width: 100%;
   margin-top: 8px;
 }
@@ -515,7 +528,7 @@ header {
   font-weight: 600;
 }
 .weighed {
-  background: #f4f6f1;
+  background: var(--soft);
   border-radius: 12px;
   padding: 8px 10px;
   margin-top: 8px;
@@ -533,13 +546,13 @@ header {
 }
 .dateNav {
   margin: 14px 0;
-  background: #e6f0e2;
+  background: var(--tint);
   border-radius: 15px;
   padding: 4px 6px;
 }
 .dateNav button {
   width: 44px;
-  background: white;
+  background: var(--surface);
   border-radius: 12px;
 }
 #prev svg {
@@ -553,9 +566,6 @@ header {
   max-width: 65%;
   color: var(--green);
   text-align: center;
-}
-#history .actions {
-  margin-top: 18px;
 }
 .breakdown .row:first-child {
   margin: 0 0 14px;
@@ -596,12 +606,6 @@ header {
   margin-left: 10px;
   color: var(--muted);
 }
-#otherDays {
-  margin-top: 32px;
-}
-#otherDays h2 {
-  margin-bottom: 6px;
-}
 .version,
 .notice {
   font-size: 14px;
@@ -609,7 +613,7 @@ header {
   border-radius: 14px;
   padding: 6px 12px;
   color: var(--green);
-  background: #e6f0e2;
+  background: var(--tint);
   margin: 16px 0;
 }
 .version {
@@ -622,7 +626,7 @@ header {
 }
 .notice button {
   background: var(--green);
-  color: white;
+  color: var(--on-green);
   border-radius: 10px;
   padding: 0 12px;
 }
@@ -708,7 +712,7 @@ header {
 .libraryRow > button:last-child {
   font-size: 14px;
   min-width: 48px;
-  background: #e6f0e2;
+  background: var(--tint);
   border-radius: 12px;
 }
 .referenceRow {
@@ -726,8 +730,8 @@ header {
   font: inherit;
   color: var(--ink);
   height: 44px;
-  background: #fff;
-  border: 1px solid #bdcfc6;
+  background: var(--surface);
+  border: 1px solid var(--field-line);
   border-radius: 10px;
   padding: 0 6px;
 }
@@ -736,9 +740,6 @@ header {
   font-size: 14px;
   text-align: center;
   margin: 12px 0;
-}
-#history .actions button {
-  padding: 6px;
 }
 .usual {
   border-top: 1px solid var(--line);
@@ -769,7 +770,7 @@ header {
   height: 52px;
   border-radius: 50%;
   color: var(--green);
-  background: #e6f0e2;
+  background: var(--tint);
 }
 #updateIcon svg {
   width: 30px;
@@ -780,7 +781,7 @@ header {
   width: 38px;
   height: 38px;
   background: transparent;
-  border: 4px solid #dbe8da;
+  border: 4px solid var(--track);
   border-top-color: var(--green);
   animation: updateSpin 0.9s linear infinite;
 }
@@ -808,7 +809,7 @@ header {
 .period {
   display: flex;
   flex: 1;
-  background: #e6f0e2;
+  background: var(--tint);
   padding: 3px;
   border-radius: 14px;
 }
@@ -817,7 +818,7 @@ header {
   border-radius: 11px;
 }
 .period [aria-pressed="true"] {
-  background: white;
+  background: var(--surface);
   box-shadow: 0 1px 3px #104c4026;
   font-weight: 750;
 }
@@ -848,7 +849,7 @@ header {
   overflow-wrap: anywhere;
 }
 #weekChart [aria-current="date"] {
-  background: #e6f0e2;
+  background: var(--tint);
 }
 #weekChart [aria-current="date"] strong {
   text-decoration: underline;
@@ -856,7 +857,7 @@ header {
 }
 .column {
   width: 44%;
-  background: #23765d;
+  background: var(--bar);
   border-radius: 5px 5px 1px 1px;
 }
 #chartKey {
@@ -888,7 +889,7 @@ header {
   border-radius: 8px;
   margin: 5px 0 12px;
   overflow: hidden;
-  background: #e6eee8;
+  background: var(--track);
 }
 .track:nth-child(2) {
   height: 10px;
@@ -897,13 +898,13 @@ header {
 .track div {
   height: 100%;
   border-radius: inherit;
-  background: #20745a;
+  background: var(--bar);
 }
 .track.limit div {
-  background: #b57827;
+  background: var(--limit);
 }
 .track.exceeded div {
-  background: #aa4329;
+  background: var(--excess);
 }
 .progressCard > small {
   margin-top: 8px;
@@ -935,9 +936,9 @@ header {
     "Segoe UI",
     sans-serif;
   color: var(--ink);
-  background: white;
+  background: var(--surface);
   min-height: 44px;
-  border: 1px solid #bdcfc6;
+  border: 1px solid var(--field-line);
   border-radius: 10px;
   width: 100%;
   padding: 6px;
@@ -962,12 +963,12 @@ header {
   margin: 14px 0;
   padding: 14px;
   border-radius: 14px;
-  background: #eff5ec;
+  background: var(--soft);
   font-size: 15px;
 }
 #targetPreview p {
   margin: 0;
-  color: #943918;
+  color: var(--error);
 }
 #targetPreview small,
 #targetPreview .between {
@@ -1010,7 +1011,7 @@ header {
 #backupClose {
   flex: 0 0 44px;
   font-size: 26px;
-  background: #eff3ef;
+  background: var(--soft);
   border-radius: 50%;
 }
 #backupDialog :is(p, small) {
@@ -1027,7 +1028,7 @@ header {
 }
 #backupDialog #backupStatus:not(:empty),
 .backupCard {
-  background: #eff5eb;
+  background: var(--soft);
   border-radius: 16px;
   padding: 14px;
   color: var(--green);
@@ -1049,8 +1050,8 @@ header {
   min-height: 44px;
   border-radius: 10px;
   padding: 8px;
-  background: white;
-  border: 1px solid #bdcfc6;
+  background: var(--surface);
+  border: 1px solid var(--field-line);
 }
 #backupDialog :is(.primary, .secondary) {
   text-align: center;
@@ -1066,6 +1067,7 @@ header {
   width: 100%;
 }
 #replaceDiary {
+  color: white;
   background: #923720;
 }
 #setup.needsBackup::after {
@@ -1074,4 +1076,115 @@ header {
   height: 8px;
   background: #a75318;
   border-radius: 50%;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101917;
+  --surface: #1c2926;
+  --green: #91e3bf;
+  --on-green: #0c3025;
+  --ink: #edf6f1;
+  --muted: #b3c8bf;
+  --line: #364942;
+  --field-line: #567168;
+  --tint: #213c33;
+  --soft: #23332f;
+  --track: #364d44;
+  --hero: #1b302a;
+  --dot: #365248;
+  --warning: #513710;
+  --error: #ffad9e;
+  --bar: #6ed6ac;
+  --limit: #f0bc68;
+  --excess: #ff927d;
+}
+dialog {
+  color: var(--ink);
+}
+.appearance {
+  margin-top: 14px;
+  font-weight: 600;
+}
+.appearance select {
+  font: inherit;
+  color: var(--green);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  padding: 0 12px;
+  min-height: 44px;
+  border-radius: 12px;
+}
+#back {
+  font-size: 18px;
+  gap: 4px;
+}
+#back svg {
+  transform: rotate(180deg);
+}
+main:has(.manualEntry:not([hidden])) {
+  padding-top: calc(env(safe-area-inset-top) + 6px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
+}
+main:has(.manualEntry:not([hidden])) header {
+  margin-bottom: 4px;
+}
+.manualEntry :is(#foodName, #elapsed, #discard),
+.manualEntry #portion h2 {
+  display: none;
+}
+.manualEntry #source {
+  font-size: 20px;
+  letter-spacing: -0.4px;
+  text-transform: none;
+  color: var(--ink);
+}
+.manualEntry #portion {
+  padding: 10px 14px;
+  margin: 10px 0;
+}
+.manualEntry .referenceRow {
+  margin: 0 0 6px;
+}
+.manualEntry #portion .numberRow {
+  margin-top: clamp(3px, 0.75svh, 8px);
+}
+.manualEntry #portion .reference {
+  margin-top: 0;
+}
+.manualEntry #nameRow {
+  margin: 0;
+}
+.manualEntry #logControls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0;
+}
+.manualEntry #logControls > * {
+  margin: 0;
+  grid-column: 1/-1;
+}
+.manualEntry #logControls :is(#log, #saveFood) {
+  grid-column: auto;
+  min-height: 48px;
+  font-size: 16px;
+}
+.manualEntry #saveNote:empty {
+  display: none;
+}
+@media (max-height: 700px) {
+  .manualEntry #portion {
+    margin: 6px 0;
+    padding: 6px 10px;
+  }
+  .manualEntry #portion .numberRow {
+    margin-top: 2px;
+  }
+  .manualEntry .referenceRow {
+    margin: 0;
+  }
+  .manualEntry #logControls {
+    gap: 6px;
+  }
 }

@@ -112,7 +112,8 @@ async (page) => {
       )
         throw Error("profile or target history changed during upgrade");
       await diary.locator("#openHistory").click();
-      await diary.locator("#otherDays button").first().click();
+      await diary.locator("#day").fill("2026-01-01");
+      await diary.locator("#day").dispatchEvent("change");
       await diary
         .locator("#daily")
         .filter({ hasText: "340 / 2,672 kcal" })

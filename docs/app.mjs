@@ -30,6 +30,32 @@ const make = (tag, text, cls) => {
   return node;
 };
 const pretty = (n) => String(Math.round(n * 100) / 100);
+const appearance = $("appearance");
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+function applyAppearance() {
+  const dark =
+    appearance.value === "dark" ||
+    (appearance.value === "system" && systemDark.matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(
+    document.documentElement,
+  )
+    .getPropertyValue("--bg")
+    .trim();
+}
+try {
+  const saved = localStorage.getItem("plate-scan-appearance");
+  if (["light", "dark"].includes(saved)) appearance.value = saved;
+} catch {}
+appearance.onchange = () => {
+  applyAppearance();
+  try {
+    localStorage.setItem("plate-scan-appearance", appearance.value);
+  } catch {}
+};
+systemDark.addEventListener("change", applyAppearance);
+applyAppearance();
+
 let pending,
   screen = "start";
 function message(text = "") {
@@ -42,6 +68,8 @@ function show(next) {
   message();
   $(screen).hidden = true;
   screen = next;
+  $("home").hidden = next !== "start";
+  $("back").hidden = next === "start";
   $(screen).hidden = false;
   window.scrollTo(0, 0);
 }
@@ -70,6 +98,11 @@ function reset() {
 document
   .querySelectorAll(".reset,#home")
   .forEach((button) => (button.onclick = reset));
+$("back").onclick = () => {
+  if (writing) return;
+  if (screen === "review") $("discard").click();
+  else reset();
+};
 $("setup").onclick = () => $("instructions").showModal();
 document.querySelector(".close").onclick = () => $("instructions").close();
 $("instructions").onclose = () => ($("copy").textContent = "Copy instructions");
@@ -289,6 +322,8 @@ function receive(text, scan) {
 }
 $("import").onclick = async () => {
   const scan = pending;
+  if (!scan || scan.reading) return;
+  scan.reading = true;
   try {
     const text = await navigator.clipboard.readText();
     if (!text) throw Error();
@@ -298,8 +333,24 @@ $("import").onclick = async () => {
     $("manual").hidden = false;
     $("paste").focus();
     $("paste").placeholder = "Touch and hold, then select Paste";
+  } finally {
+    scan.reading = false;
   }
 };
+// An explicit system paste (e.g. Command-V) already carries user permission.
+document.addEventListener("paste", (event) => {
+  if (
+    screen !== "send" ||
+    !pending ||
+    document.querySelector("dialog[open]") ||
+    event.target === $("paste")
+  )
+    return;
+  const text = event.clipboardData?.getData("text/plain");
+  if (!text) return;
+  event.preventDefault();
+  receive(text, pending);
+});
 // A manual paste is already an explicit import. Validate its scan ID as usual.
 $("paste").oninput = (event) => {
   if (event.inputType === "insertFromPaste") receive($("paste").value, pending);
@@ -437,6 +488,10 @@ function review(
   } = {},
 ) {
   clearPhoto();
+  $("review").classList.toggle(
+    "manualEntry",
+    food.kind === "manual" && !editor && !entry,
+  );
   const reusable = food.kind === "library",
     packaged = food.kind === "label" || reusable,
     plate = food.kind === "plate";
@@ -900,7 +955,6 @@ function manual(when) {
   $("entryName").value = "";
 }
 $("manualAdd").onclick = () => manual(localTime());
-$("pastAdd").onclick = () => manual($("day").value + localTime().slice(10));
 $("openHistory").onclick = () => openDay(today());
 $("today").onclick = () => openDay(today());
 $("dayView").onclick = () => openDay($("day").value);
@@ -942,7 +996,6 @@ async function openDay(day, week = false) {
   $("weekChart").replaceChildren();
   $("day").value = day;
   $("entries").replaceChildren();
-  $("otherDays").replaceChildren();
   $("daily").replaceChildren();
   $("mealHeading").textContent =
     day === today() ? "Today’s meals" : dateLabel(day);
@@ -988,37 +1041,22 @@ async function openDay(day, week = false) {
         );
       }
     }
-    groups.delete(day);
-    if (groups.size) $("otherDays").append(make("h2", "Other days"));
-    for (const [date, meals] of groups) {
-      $("otherDays").append(
-        listButton(
-          dateLabel(date),
-          meals.length + (meals.length === 1 ? " meal" : " meals"),
-          calorieText(meals),
-          () => openDay(date),
-        ),
-      );
-    }
   } catch {
     if (ticket === loadId && screen === "history")
       message("Couldn’t open history. Check that site storage is enabled.");
   }
 }
 $("products").onclick = () => openLibrary();
-$("pastLibrary").onclick = () => openLibrary($("day").value);
-async function openLibrary(day, query = "") {
+async function openLibrary(query = "") {
   const ticket = ++loadId;
   show("library");
   $("search").value = query;
   $("search").oninput = null;
-  $("closeLibrary").textContent = day ? "Back to history" : "Back to scan";
-  $("closeLibrary").onclick = day ? () => openDay(day) : reset;
   const list = $("libraryList");
   list.replaceChildren();
   function back(filter) {
     reset();
-    openLibrary(day, filter);
+    openLibrary(filter);
   }
   function editFood(original) {
     const item = original?.food;
@@ -1057,7 +1095,6 @@ async function openLibrary(day, query = "") {
             () =>
               review(structuredClone(food), {
                 saved: true,
-                when: day ? day + localTime().slice(10) : localTime(),
                 back: () => back($("search").value),
               }),
           ),

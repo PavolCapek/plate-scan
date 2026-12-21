@@ -1,6 +1,6 @@
 # Plate Scan
 
-GitHub Pages serves main /docs over HTTPS at https://pavolcapek.github.io/plate-scan/. No build. Keep personal records and credentials out of this public repository. Version 2.5.0 includes optional encrypted backup to the offline iPhone scanner. Existing Scan food Shortcut remains compatible.
+GitHub Pages serves main /docs over HTTPS at https://pavolcapek.github.io/plate-scan/. No build. Keep personal records and credentials out of this public repository. Version 2.5.1 follows system appearance unless overridden in Setup. History has no entry shortcuts. Back delegates to the current editor’s cancel path. Existing Scan food Shortcut remains compatible.
 
 ## Architecture and constraints
 
@@ -16,4 +16,4 @@ GitHub Pages serves main /docs over HTTPS at https://pavolcapek.github.io/plate-
 
 Run node --test tests/*.test.mjs and serve docs via python3 -m http.server 8735 --bind 127.0.0.1 --directory docs. From repo root run playwright-cli run-code --filename=tests/backup.js and repeat for each tests/*.js in fresh isolated Chrome and WebKit sessions at that origin. Tests use synthetic diaries, mock APIs and manipulate local caches. Never run in a real user session.
 
-WebKit 2.4.1 upgrade retained a synthetic meal and saved food. Live Worker recovered single and multi-part synthetic diaries. Chrome and WebKit reload tests use simulated storage. Physical iPhone Files, camera, Share, update and automatic backup still need device verification.
+WebKit 2.5.0 upgrade retained a synthetic meal and saved food. Live Worker recovered single and multi-part synthetic diaries. Chrome and WebKit reload tests use simulated storage. Physical iPhone Files, camera, Share, update and automatic backup still need device verification.

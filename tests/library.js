@@ -38,7 +38,7 @@ async (page) => {
   await noOverflow();
   await click("saveFood");
   await shown("libraryList", "Vanilla whey");
-  await click("closeLibrary");
+  await click("back");
   await page.getByText("No meals yet").waitFor();
   await page.reload();
   await click("products");
@@ -49,7 +49,8 @@ async (page) => {
   await click("log");
   await shown("daily", "117 kcal");
   await count(1);
-  await click("pastLibrary");
+  await click("back");
+  await click("products");
   await click("addFood");
   await el("entryName").fill("Cocoa bar");
   await page.getByLabel("Reference unit").selectOption("bar");
@@ -69,7 +70,8 @@ async (page) => {
   await click("log");
   await shown("daily", "435 kcal");
   await count(2);
-  await click("pastLibrary");
+  await click("back");
+  await click("products");
   await page.getByRole("button", { name: "Edit Cocoa bar" }).click();
   await el("entryName").fill("  VANILLA   whey ");
   await click("saveFood");
@@ -91,10 +93,12 @@ async (page) => {
     (await el("libraryList").locator(".listItem").count()) === 1,
     "removed from library",
   );
-  await click("closeLibrary");
+  await click("back");
+  await click("openHistory");
   await shown("daily", "435 kcal");
   await shown("entries", "Cocoa bar");
-  await click("pastAdd");
+  await click("back");
+  await click("manualAdd");
   await el("entryName").fill("Milk");
   await page.getByLabel("Reference unit").selectOption("ml");
   await field("Nutrition per").fill("250");
@@ -114,9 +118,11 @@ async (page) => {
     .getByText(/No meals/)
     .waitFor();
   const day = await el("day").inputValue();
-  await click("pastLibrary");
+  await click("back");
+  await click("products");
   await choose("Milk");
   await field("Consumed ml").fill("125");
+  await el("when").fill(day + "T12:00");
   await shown("amounts", "60 kcal");
   await click("log");
   await shown("daily", "60 kcal");

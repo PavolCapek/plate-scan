@@ -156,6 +156,18 @@ async (page) => {
     await page.getByText("Test powder", { exact: true }).isVisible(),
     "manual paste auto review",
   );
+  await button("Back").click();
+  await page.locator("#gallery").setInputFiles("docs/icon-512.png");
+  await page.locator("#import.primary").waitFor({ timeout: 3500 });
+  await page.evaluate((data) => {
+    const scan = document.querySelector("#code").textContent.split(" ")[1];
+    const event = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", {
+      value: { getData: () => JSON.stringify({ ...data, scan }) },
+    });
+    document.dispatchEvent(event);
+  }, data);
+  await page.locator("#review").waitFor();
   const jpeg = await page.evaluate(() => window.sharedBytes);
   check(jpeg > 1000, "shared jpeg");
   check(

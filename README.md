@@ -6,7 +6,7 @@
 
 1. In Safari, use Share → Add to Home Screen. Open **Setup** in Plate Scan.
 2. Connect your ChatGPT account in Apple Intelligence & Siri. Download [Scan food](https://pavolcapek.github.io/plate-scan/Scan%20food.shortcut) and open it from Files. Review the two actions and add the Shortcut. Use Model should use ChatGPT and Copy to Clipboard should have Local Only enabled. Setup also includes manual construction instructions.
-3. Tap **Take photo**, allow camera access and frame the label or plate. Tap **Capture & share** and choose **Scan food** in the Share menu. You can also use the system camera or choose an existing photo. If the menu doesn’t open automatically, tap **Share photo**. Wait for the Shortcut to finish. Tap **Import result**, then tap **Paste** if iOS asks to confirm clipboard access. A valid manual paste opens the review immediately.
+3. Tap **Take photo**, allow camera access and frame the label or plate. Tap **Capture & share** and choose **Scan food** in the Share menu. You can also use the system camera or choose an existing photo. If the menu doesn’t open automatically, tap **Share photo**. Wait for the Shortcut to finish. Tap **Import result**, then tap **Paste** if iOS asks to confirm clipboard access. A valid manual paste opens the review immediately. With a keyboard you can paste directly on the response screen using Command-V. [WebKit](https://webkit.org/blog/10855/async-clipboard-api/) requires confirmation when the app reads clipboard content copied by another app.
 4. For packaged food, enter the amount consumed in the displayed unit. For a plate, enter the grams you ate for each food or use **Adjust total** to scale the ingredients proportionally. **Revert total** restores the weights before the last adjustment. Tap a number to select it, type a replacement and use the curved arrow beside a changed field to undo its edit. Use **Edit values** to correct nutrition at the original reference weight.
 5. Check the name and date, then tap **Log meal**. **New scan** discards the review.
 
@@ -14,7 +14,7 @@
 
 - Open **Food library → + Add food** to create a food without a photo. Enter the nutrition per gram amount, millilitre amount, bar, scoop or serving. For a powder you can enter values per 100 g and set **Usual portion** to 30 g. Leave unknown nutrients blank. **Save to library** alone does not log anything.
 - On a scan, manual entry or meal opened from **History**, tap **Save to library** to keep a reusable copy. A plate becomes one food with the same ingredient proportions and the corrected weight you ate. Logging or editing a meal only changes History. The 2.3.1 update removes library copies created automatically by older versions. It keeps explicitly saved or edited foods and all meal history.
-- Open **Food library** from home or a day in **History**, tap a food, enter the amount consumed and tap **Log meal**. Decimals work, including half a bar. This works offline after the app has loaded. Use **Edit** beside a food to change or remove it without changing historical meals.
+- Open **Food library** from home, tap a food, enter the amount consumed and tap **Log meal**. Decimals work, including half a bar. This works offline after the app has loaded. Use **Edit** beside a food to change or remove it without changing historical meals.
 
 ## Daily targets and weekly progress
 
@@ -34,8 +34,9 @@ Use ordinary logging during pregnancy or breastfeeding, with a prescribed diet o
 
 ## Diary and updates
 
-- Tap **History** on the home screen. Pick a date, move between days or select an earlier day from the list. Tap a meal to edit its amounts, change its date or delete it. Missing nutrients appear as a dash. An asterisk marks a partial sum.
-- Use **Manual entry** to backfill a meal.
+- Tap **History** on the home screen. Pick a date, use the arrows or open a day from the weekly chart. Tap a meal to edit its amounts, change its date or delete it. Missing nutrients appear as a dash. An asterisk marks a partial sum.
+- Tap **Back** at the top left to leave a screen. To backfill a meal, choose **Manual entry** or **Food library** from home and set **Eaten at** before logging.
+- **Setup → Appearance** follows the system by default. Choose **Light** or **Dark** to override it on this device.
 - Use **Setup → Check for updates** or tap **Update now** when offered. Finish any scan or edit first. Starting with 2.2.1, the app shows installation progress and reloads. **Update successful** appears once with the version now running, even if you had to reopen the app. If the update stalls, close and reopen Plate Scan and check the version in Setup. Keep the existing Home Screen app and Shortcut.
 - Meals, library foods, your current profile and dated targets are stored in IndexedDB in the installed app or browser on this device. The profile stays out of the scan Shortcut. Use the same Home Screen app consistently. Removing the app or clearing site data can erase the log. There is no account sync. Reviews from the original prototype were never stored.
 
