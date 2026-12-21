@@ -16,6 +16,25 @@ async (page) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.reload();
   await page.click("#describe");
+  if (
+    !(await page
+      .locator("#mealTitle")
+      .evaluate((el) => el === document.activeElement))
+  )
+    throw Error(
+      "Opening the dialog should focus its heading, not the keyboard",
+    );
+  await page.click("#description");
+  if (
+    !(await page
+      .locator("#description")
+      .evaluate(
+        (el) =>
+          el === document.activeElement &&
+          parseFloat(getComputedStyle(el).fontSize) >= 16,
+      ))
+  )
+    throw Error("Description must accept focus at a readable size");
   await page.fill("#description", "   ");
   if (await page.isEnabled("#submitDescription")) throw Error("Blank meal");
   await page.click("#cancelDescription");
