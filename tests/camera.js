@@ -98,6 +98,30 @@ async (page) => {
     await page.evaluate(() => window.shares.length === 2),
     "native camera handoff",
   );
+  await click("Start over");
+  const note = page.locator("#photoNote");
+  await note.fill("Rice");
+  await page.evaluate(() => (window.deny = false));
+  await click("Take photo");
+  check((await note.inputValue()) === "Rice", "camera note");
+  await note.fill("150 g cooked rice, no butter");
+  await click("Capture & share");
+  await page.locator("#import.primary").waitFor();
+  const photo = page.locator("#photo");
+  const height = () => photo.evaluate(async (img) => {
+    await img.decode();
+    return img.naturalHeight;
+  });
+  check((await height()) > size[1], "camera note missing");
+  check(await page.evaluate(() => window.shares[2][1]), "shutter activation");
+  await click("Start over");
+  check(!(await note.inputValue()), "camera note leaked");
+  await note.fill("Grilled chicken with olive oil, 150 g cooked rice and vegetables");
+  await page.locator("#gallery").setInputFiles("docs/icon-512.png");
+  await page.locator("#import.primary").waitFor();
+  check((await height()) > 512 + 42 + 33, "gallery note did not wrap");
+  await click("Start over");
+  check(!(await note.inputValue()), "gallery note leaked");
   check(!errors.length, JSON.stringify(errors));
   return { passed: true, shares, size, errors };
 }

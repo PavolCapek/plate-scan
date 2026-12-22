@@ -73,6 +73,8 @@ function show(next) {
   message();
   $(screen).hidden = true;
   screen = next;
+  if (next === "viewfinder" || next === "start")
+    $(next === "start" ? "take" : "shutter").before($("photoNote"));
   $("home").hidden = next !== "start";
   $("back").hidden = next === "start";
   $(screen).hidden = false;
@@ -80,6 +82,7 @@ function show(next) {
 }
 function clearScan() {
   pending = null;
+  $("photoNote").value = "";
   $("description").value = "";
   if ($("photo").src) URL.revokeObjectURL($("photo").src);
   $("photo").removeAttribute("src");
@@ -139,6 +142,29 @@ function scanId() {
   );
 }
 
+// Keep the note and scan ID in the same JPEG, even on image-only Shortcuts.
+function noteLines(context, note, width) {
+  if (!note) return [];
+  const lines = [];
+  let line = "Meal details:";
+  for (const word of note.split(/\s+/)) {
+    if (context.measureText(line + " " + word).width <= width) {
+      line += " " + word;
+      continue;
+    }
+    lines.push(line);
+    line = "";
+    for (const char of word) {
+      if (context.measureText(line + char).width > width) {
+        lines.push(line);
+        line = "";
+      }
+      line += char;
+    }
+  }
+  return [...lines, line];
+}
+
 // Add a visible identifier because iOS can discard names and metadata on share.
 function prepare(image, width, height) {
   const scale = Math.min(1, 1800 / Math.max(width, height));
@@ -148,17 +174,28 @@ function prepare(image, width, height) {
   const id = scanId();
   const canvas = document.createElement("canvas");
   const strip = Math.round(Math.max(42, w * 0.069));
-  canvas.width = w;
-  canvas.height = h + strip;
+  const note = $("photoNote").value.trim();
   const c = canvas.getContext("2d");
+  const widthPx = note ? Math.max(w, 640) : w;
+  const lineHeight = Math.round(widthPx * 0.052);
+  const font = Math.round(lineHeight * 0.72) + "px sans-serif";
+  c.font = font;
+  const lines = noteLines(c, note, widthPx - lineHeight);
+  const scanTop = h + lines.length * lineHeight;
+  canvas.width = widthPx;
+  canvas.height = scanTop + strip;
   c.fillStyle = "white";
-  c.fillRect(0, 0, w, h + strip);
-  c.drawImage(image, 0, 0, w, h);
+  c.fillRect(0, 0, widthPx, canvas.height);
+  c.drawImage(image, Math.floor((widthPx - w) / 2), 0, w, h);
   c.fillStyle = "black";
   c.font = "bold " + Math.floor(strip * 0.62) + "px monospace";
   c.textAlign = "center";
   c.textBaseline = "middle";
-  c.fillText("SCAN " + id, w / 2, h + strip / 2, w - 10);
+  c.fillText("SCAN " + id, widthPx / 2, scanTop + strip / 2, widthPx - 10);
+  c.font = font;
+  lines.forEach((line, i) =>
+    c.fillText(line, widthPx / 2, h + (i + 0.5) * lineHeight),
+  );
   // Encode synchronously so Share runs inside the shutter tap, even in Safari.
   const base64 = canvas.toDataURL("image/jpeg", 0.92).split(",")[1];
   if (!base64) throw Error();
@@ -243,6 +280,7 @@ async function picked(event) {
   event.target.value = "";
   const started = Date.now();
   $("describe").disabled = $("choose").disabled = $("take").disabled = true;
+  $("photoNote").disabled = true;
   const task = (pending = {});
   message("Preparing your photo…");
   const image = new Image();
@@ -260,6 +298,7 @@ async function picked(event) {
         "Choose a larger photo that your browser can open, or try a JPEG.",
       );
   } finally {
+    $("photoNote").disabled = false;
     URL.revokeObjectURL(image.src);
     if (pending === task) pending = null;
     $("describe").disabled = $("choose").disabled = $("take").disabled = false;
@@ -293,7 +332,10 @@ function readyToShare(prepared, started) {
   $("photo").parentElement.hidden = !photo;
   $("editDescription").hidden = photo;
   $("shareLabel").textContent = photo ? "Share photo" : "Share description";
-  if (photo) $("photo").src = URL.createObjectURL(pending.file);
+  if (photo) {
+    $("photoNote").value = "";
+    $("photo").src = URL.createObjectURL(pending.file);
+  }
   $("code").textContent = "Scan " + pending.id;
   $("sendTitle").textContent = "Send to Scan food";
   $("guide").textContent = photo

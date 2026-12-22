@@ -1,6 +1,6 @@
 # Plate Scan
 
-GitHub Pages serves main /docs over HTTPS at https://pavolcapek.github.io/plate-scan/. No build. Keep personal records and credentials out of this public repository. Version 2.6.5 uses Ink in both modes. Follow system appearance unless overridden in Setup. Keep CSS, SVGs, PNG icons, theme-color and manifest palettes aligned. History has no entry shortcuts. Back delegates to the current editor’s cancel path. Describe meal shares SCAN plus six digits and text. Replace the image-only Shortcut for text input. Both paths use plate review.
+GitHub Pages serves main /docs over HTTPS at https://pavolcapek.github.io/plate-scan/. No build. Keep personal records and credentials out of this public repository. Ink theme. Photo notes render above the JPEG scan ID. Follow system appearance unless overridden in Setup. Keep CSS, SVGs, PNG icons, theme-color and manifest palettes aligned. History has no entry shortcuts. Back delegates to the current editor’s cancel path. Describe meal shares SCAN plus six digits and text. Replace the image-only Shortcut for text input. Both paths use plate review.
 
 ## Architecture and constraints
 

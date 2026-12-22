@@ -147,7 +147,7 @@ header {
   height: min(
     60svh,
     calc(
-      100svh - 270px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+      100svh - 320px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
     )
   );
   min-height: 180px;
@@ -500,8 +500,17 @@ header {
 #start h1 {
   margin-top: 18px;
 }
-#start p {
-  margin-bottom: 16px;
+#start p,
+#cameraHint {
+  margin-bottom: 10px;
+}
+#photoNote {
+  width: 100%;
+  margin-bottom: 10px;
+  border-radius: 8px;
+}
+#photoNote::placeholder {
+  color: var(--muted);
 }
 .actions button {
   color: var(--ink);

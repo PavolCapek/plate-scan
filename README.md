@@ -6,6 +6,10 @@
 
 Replace the older image-only **Scan food** Shortcut using **Setup → Download Scan food**. Tap **Describe meal** below **Choose from photos**. Enter the foods and any known amounts, then tap **Share description → Scan food**. The prompt asks ChatGPT to use stated amounts and estimate missing portions. Tap **Import result**, check the weights and nutrition, then **Log meal**.
 
+## Photo notes
+
+Before taking or choosing a photo, optionally enter up to 180 characters of context such as “150 g cooked rice, chicken cooked in olive oil”. You can edit the note in the live camera preview. The shared JPEG includes the note below the image, above the scan code. The original stays unchanged. Check the estimate after import. Enter consumed amounts during review as usual.
+
 ## First scan
 
 1. In Safari, use Share → Add to Home Screen. Open **Setup** in Plate Scan.

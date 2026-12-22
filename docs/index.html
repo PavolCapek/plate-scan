@@ -80,10 +80,15 @@
           <img src="bowl.svg" alt="" width="320" height="238" />
         </div>
         <h1>Scan a meal or label</h1>
-        <p>
-          Fit the whole plate or nutrition panel in the photo. Choose
-          <strong>Scan food</strong> in the Share menu to send it to ChatGPT.
-        </p>
+        <p>Share with <strong>Scan food</strong> to send to ChatGPT.</p>
+        <input
+          id="photoNote"
+          aria-label="Optional photo note for ChatGPT"
+          placeholder="Photo note (optional) · e.g. 150 g rice"
+          maxlength="180"
+          autocomplete="off"
+          enterkeyhint="done"
+        />
         <button class="primary" id="take">
           <svg><use href="#camera" /></svg>Take photo
         </button>
