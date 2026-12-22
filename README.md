@@ -2,9 +2,19 @@
 
 [Open Plate Scan](https://pavolcapek.github.io/plate-scan/) in iPhone Safari. Describe a meal or scan a plate or product label, correct the portion and tap **Log meal**.
 
+## Automatic import
+
+Connect Cloudflare once in Setup → Backup & restore. Install the private **Scan food** Shortcut from the setup Mac via AirDrop, replacing the clipboard version. Approve access to the results Worker if prompted. Return to the app after sharing a photo or description. Keep the current scan open until review appears. The Shortcut also copies the response locally, so **Import result** still works if delivery fails. The public download is clipboard-only.
+
+The private Shortcut posts the model response over HTTPS to a separate Worker. The app polls while visible for up to five minutes after sharing. The Worker consumes the matching response in one read and refuses results five minutes after receipt. A minute timer removes expired rows. This is temporary plaintext processing separate from encrypted backups. D1 recovery history may retain deleted rows.
+
+### Relay maintenance
+
+Deploy worker/results.mjs as plate-scan-results with its own D1 database plate-scan-results bound as DB, initialized from worker/results.sql. Set a once-per-minute cron. For each role (read, write), derive the key as lowercase SHA-256 hex of the UTF-8 string `plate-scan/results/<role>/<connection code>`. Set READ_HASH and WRITE_HASH to the SHA-256 hex of each corresponding key string. Rotate both when changing the connection code. On macOS, `python3 tools/shortcut.py --automatic` signs the personal Shortcut in ~/.plate-scan with write access only. Keep it private. Running without the flag generates the public clipboard version.
+
 ## Describe a meal
 
-Replace the older image-only **Scan food** Shortcut using **Setup → Download Scan food**. Tap **Describe meal** below **Choose from photos**. Enter the foods and any known amounts, then tap **Share description → Scan food**. The prompt asks ChatGPT to use stated amounts and estimate missing portions. Tap **Import result**, check the weights and nutrition, then **Log meal**.
+For manual import, replace the older image-only **Scan food** Shortcut using **Setup → Download Scan food**. Tap **Describe meal** below **Choose from photos**. Enter the foods and any known amounts, then tap **Share description → Scan food**. The prompt asks ChatGPT to use stated amounts and estimate missing portions. Tap **Import result**, check the weights and nutrition, then **Log meal**.
 
 ## Photo notes
 
@@ -71,6 +81,6 @@ Open **Setup → Backup & restore** in the Home Screen app where you log meals. 
 
 ## Data flow
 
-The page resizes the selected image locally and adds a six-digit reference strip to the copy it shares. The Shortcut sends that copy or your typed description with its six-digit code to ChatGPT through Apple Intelligence and replaces the clipboard contents with its reply. Account settings apply to ChatGPT. The page reads the reply when you request it. Optional backups send encrypted data and backup metadata to a private Cloudflare Worker. Photos are excluded.
+The page resizes the selected image locally and adds a six-digit reference strip to the copy it shares. The Shortcut sends that copy or your typed description with its six-digit code to ChatGPT through Apple Intelligence and replaces the clipboard contents with its reply. Account settings apply to ChatGPT. The page checks Cloudflare automatically when connected and reads the clipboard only on request. Optional backups send encrypted data and backup metadata to a private Cloudflare Worker. Photos are excluded.
 
 See [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for development and verification.

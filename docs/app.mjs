@@ -17,6 +17,7 @@ import {
   saveMeal,
   shiftDay,
 } from "./diary.mjs";
+import { waitForResult } from "./results.mjs";
 import { setupBackups } from "./backup-ui.mjs";
 import { setupUpdates } from "./updates.mjs";
 import { targetsFor, weekDates } from "./targets.mjs";
@@ -81,6 +82,7 @@ function show(next) {
   window.scrollTo(0, 0);
 }
 function clearScan() {
+  pending?.stopWaiting?.();
   pending = null;
   $("photoNote").value = "";
   $("description").value = "";
@@ -355,6 +357,7 @@ async function shareScan(automatic) {
     ? { files: [scan.file] }
     : { text: `SCAN ${scan.id}\n${scan.description}` };
   message();
+  scan.stopWaiting?.();
   scan.sharing = true;
   $("forward").disabled = true;
   try {
@@ -388,6 +391,17 @@ async function shareScan(automatic) {
   $("forward").className = "secondary";
   $("import").className = "primary";
   $("send").insertBefore($("import"), $("forward"));
+  scan.stopWaiting = waitForResult(
+    scan,
+    (text) => {
+      if (pending === scan) $("guide").textContent = text;
+    },
+    (text) => {
+      if (pending !== scan) return;
+      $("guide").textContent = "Check the result or share again.";
+      receive(text, scan);
+    },
+  );
 }
 function receive(text, scan) {
   if (!scan || scan !== pending) return;

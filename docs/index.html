@@ -11,7 +11,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://plate-scan-backup.platescan-pc-518317.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://plate-scan-backup.platescan-pc-518317.workers.dev https://plate-scan-results.platescan-pc-518317.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>Plate Scan</title>
     <link rel="manifest" href="manifest.webmanifest" />
@@ -502,14 +502,18 @@
         class="primary"
         download="Scan food.shortcut"
         href="Scan%20food.shortcut"
-        >Download Scan food</a
+        >Download Scan food (clipboard)</a
       >
       <p>
-        For meal descriptions, replace older copies of Scan food with this
-        version. Take or choose a photo, or tap Describe meal. If the Share menu
+        For automatic import, install your private Scan food Shortcut instead
+        and connect Cloudflare in Backup &amp; restore. Return to Plate Scan
+        when the Shortcut finishes. The review opens automatically.
+      </p>
+      <p>
+        Take or choose a photo, or tap Describe meal. If the Share menu
         doesn’t open, tap
         <strong>Share photo</strong> or <strong>Share description</strong>.
-        Choose <strong>Scan food</strong>. When it finishes, tap
+        Choose <strong>Scan food</strong>. For manual import, tap
         <strong>Import result</strong>. Tap <strong>Paste</strong> if your
         iPhone asks.
       </p>
@@ -543,7 +547,10 @@
         <p>
           Only the photo or description you share goes to ChatGPT through
           Shortcuts. Sharing adds a six-digit code to match the response. The
-          Shortcut replaces the clipboard contents. Your profile, logged meals
+          Shortcut replaces the clipboard contents. The private Shortcut also
+          sends the nutrition response to Cloudflare for one-time retrieval.
+          It expires after five minutes. Photos stay out of Cloudflare.
+          Your profile, logged meals
           and library foods stay in this browser or Home Screen app on this
           device. Clearing its data can erase your history. Photos are never
           saved in the diary. GitHub serves the app files. It receives no
