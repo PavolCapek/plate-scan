@@ -55,7 +55,7 @@ Use ordinary logging during pregnancy or breastfeeding, with a prescribed diet o
 ## Diary and updates
 
 - Tap **History** on the home screen. Pick a date, use the arrows or open a day from the weekly chart. Tap a meal to edit its amounts, change its date or delete it. Missing nutrients appear as a dash. An asterisk marks a partial sum.
-- Tap **Back** at the top left to leave a screen. To backfill a meal, choose **Manual entry** or **Food library** from home and set **Eaten at** before logging.
+- Tap **Back** at the top left to leave a screen. Before logging any meal, use the left arrow beside **Today** for yesterday or tap the date to choose a day. Adjust the time separately. To move a logged meal, open it in History, change the day and tap **Save changes**.
 - **Setup → Appearance** follows the system by default. Choose **Light** or **Dark** to override it on this device.
 - Use **Setup → Check for updates** or tap **Update now** when offered. Finish any scan or edit first. Starting with 2.2.1, the app shows installation progress and reloads. **Update successful** appears once with the version now running, even if you had to reopen the app. If the update stalls, close and reopen Plate Scan and check the version in Setup. Keep the existing Home Screen app.
 - Meals, library foods, your current profile and dated targets are stored in IndexedDB in the installed app or browser on this device. The profile stays out of the scan Shortcut. Use the same Home Screen app consistently. Removing the app or clearing site data can erase the log. There is no account sync. Reviews from the original prototype were never stored.

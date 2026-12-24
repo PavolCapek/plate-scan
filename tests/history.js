@@ -144,7 +144,8 @@ async (page) => {
   await click("Cancel");
   await el("libraryList").getByText("Test whey").click();
   await page.getByRole("textbox", { name: "Consumed g" }).fill("40");
-  await el("when").fill("2025-11-30T23:15");
+  await el("mealDay").fill("2025-11-30");
+  await el("mealTime").fill("23:15");
   await click("Log meal");
   await wait("#entries button");
   check((await summary()).includes("156 kcal"), "reuse recalculates");
@@ -154,6 +155,25 @@ async (page) => {
   await click("Previous day");
   await wait("#entries button");
   check((await summary()).includes("32 g"), "earlier protein");
+  await meals().first().click();
+  await el("mealNext").click();
+  await el("log").click();
+  await wait("#entries button");
+  check((await el("day").inputValue()) === "2025-12-01", "moved to Monday");
+  check((await meals().first().innerText()).includes("23:15"), "kept meal time");
+  await el("weekView").click();
+  await el("daily").filter({ hasText: "156 kcal" }).waitFor();
+  await click("Previous week");
+  await el("daysLogged").filter({ hasText: "0 days logged" }).waitFor();
+  check(!(await summary()).trim(), "previous week still includes meal");
+  await click("Next week");
+  await el("daily").filter({ hasText: "156 kcal" }).waitFor();
+  await el("dayView").click();
+  await wait("#entries button");
+  await click("Previous day");
+  await wait("#entries p");
+  await click("Next day");
+  await wait("#entries button");
   await meals().first().click();
   await page.evaluate(() => {
     window.confirm = () => true;

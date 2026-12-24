@@ -520,12 +520,41 @@ header {
 #logControls {
   margin: 18px 0;
 }
-#logControls input {
-  width: 70%;
+#timeRow {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px 36%;
+  background: var(--tint);
+  border-radius: 8px;
+  margin-top: 10px;
+}
+#timeRow button {
+  background: var(--soft);
+  border-radius: 8px;
+}
+#mealDayPicker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+}
+#mealDayPicker:focus-within {
+  outline: 2px solid var(--accent);
+}
+#mealDay {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+#timeRow input {
   min-width: 0;
-  flex-basis: 70%;
-  color: var(--ink);
-  text-align: left;
+  width: 100%;
+  height: 100%;
+  padding: 0 4px;
+  text-align: center;
+  border-radius: 8px;
 }
 #log {
   margin-top: 16px;
@@ -582,6 +611,7 @@ header {
   background: var(--surface);
   border-radius: 11px;
 }
+#mealPrev svg,
 #prev svg {
   transform: rotate(180deg);
 }

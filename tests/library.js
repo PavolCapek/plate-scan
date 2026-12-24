@@ -122,7 +122,10 @@ async (page) => {
   await click("products");
   await choose("Milk");
   await field("Consumed ml").fill("125");
-  await el("when").fill(day + "T12:00");
+  await el("mealTime").fill("12:00");
+  await click("mealPrev");
+  check((await el("mealDay").inputValue()) === day, "one tap yesterday");
+  check((await el("mealTime").inputValue()) === "12:00", "time preserved");
   await shown("amounts", "60 kcal");
   await click("log");
   await shown("daily", "60 kcal");

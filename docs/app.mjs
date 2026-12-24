@@ -569,6 +569,30 @@ function referenceRow(food, onChange) {
   return row;
 }
 
+const mealDay = $("mealDay");
+function displayMealDay() {
+  const day = mealDay.value;
+  const now = today();
+  $("mealDayText").textContent =
+    !day ? "Pick date" :
+    day === now ? "Today" :
+    day === shiftDay(now, -1) ? "Yesterday" :
+    new Date(day + "T12:00").toLocaleDateString("en-GB", {
+      day: "numeric", month: "short",
+      year: day.slice(0, 4) === now.slice(0, 4) ? undefined : "numeric",
+    });
+  $("mealPrev").disabled = day === mealDay.min;
+  $("mealNext").disabled = day === mealDay.max;
+}
+mealDay.oninput = displayMealDay;
+mealDay.onclick = () => mealDay.showPicker?.();
+for (const [id, delta] of [["mealPrev", -1], ["mealNext", 1]]) {
+  $(id).onclick = () => {
+    mealDay.value = shiftDay(mealDay.value || today(), delta);
+    displayMealDay();
+  };
+}
+
 function review(
   food,
   {
@@ -625,7 +649,10 @@ function review(
   $("deleteMeal").textContent = editor ? "Remove from library" : "Delete entry";
   $("elapsed").textContent = seconds != null ? seconds + " s to review" : "";
   $("entryName").value = food.name;
-  $("when").value = entry?.when ?? when;
+  const eatenAt = entry?.when ?? when;
+  mealDay.value = eatenAt.slice(0, 10);
+  $("mealTime").value = eatenAt.slice(11, 16);
+  displayMealDay();
   $("deleteMeal").hidden = !entry && !original;
   $("log").textContent = entry ? "Save changes" : "Log meal";
   $("discard").textContent =
@@ -969,8 +996,9 @@ function review(
       (!entry || !confirm("Delete this entry from your history?"))
     )
       return;
-    const date = $("when").value;
-    if (!deleting && !$("when").reportValidity()) return;
+    if (!deleting && (!mealDay.reportValidity() || !$("mealTime").reportValidity()))
+      return;
+    const date = mealDay.value + "T" + $("mealTime").value;
     const record = {
       id,
       created: entry?.created ?? Date.now(),
@@ -1215,6 +1243,7 @@ refreshToday();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   if (screen === "start") refreshToday();
+  if (screen === "review") displayMealDay();
   if (screen === "history" && !$("profileDialog").open)
     openDay($("day").value, !$("weekly").hidden);
 });

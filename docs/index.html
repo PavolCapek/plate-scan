@@ -180,9 +180,20 @@
           <div id="amounts" aria-live="polite"></div>
         </div>
         <div id="logControls">
-          <label class="row" id="timeRow"
-            >Eaten at <input type="datetime-local" id="when" required
-          /></label>
+          <div id="timeRow" role="group" aria-label="Eaten at">
+            <button id="mealPrev" aria-label="Previous meal day">
+              <svg><use href="#arrow" /></svg>
+            </button>
+            <label id="mealDayPicker">
+              <span id="mealDayText" aria-live="polite"></span>
+              <input type="date" id="mealDay" aria-label="Meal date"
+                min="1000-01-01" max="9999-12-31" required />
+            </label>
+            <button id="mealNext" aria-label="Next meal day">
+              <svg><use href="#arrow" /></svg>
+            </button>
+            <input type="time" id="mealTime" aria-label="Meal time" required />
+          </div>
           <button id="log" class="primary">Log meal</button>
           <button id="saveFood" class="secondary">Save to library</button>
           <div id="saveNote" aria-live="polite"></div>
