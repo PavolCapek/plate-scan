@@ -83,6 +83,17 @@ async (page) => {
   await el("weekView").click();
   await summary("8785 kcal");
   await summary("8.7% of logged calories");
+  const fat = page
+    .locator("#daily .limitGroup")
+    .filter({ hasText: "Saturated fat" });
+  check(
+    await fat.evaluate(
+      (group) =>
+        group.querySelector("b").getBoundingClientRect().bottom <
+        group.querySelector(".track").getBoundingClientRect().top,
+    ),
+    "weekly bar overlaps grams",
+  );
   await el("editProfile").click();
   await field("sex").selectOption("male");
   await field("age").fill("18");
@@ -155,7 +166,7 @@ async (page) => {
   await summary("2,672 kcal");
   await el("prev").click();
   await summary("335 over");
-  await summary("10% limit · 26.7 g");
+  await summary("31 / 26.7 g limit");
   check(
     !(await el("daily").innerText()).includes("Over limit"),
     "daily warning",
@@ -167,6 +178,7 @@ async (page) => {
   await summary("95 over");
   await el("weekView").click();
   await summary("8,545 / 17,903 kcal");
+  await summary("85 / 198.9 g limit");
   await summary("9% of logged calories");
   await summary("12* g");
   await summary("Share unavailable");

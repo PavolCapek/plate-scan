@@ -936,7 +936,7 @@ header {
   flex-wrap: wrap;
   gap: 3px 6px;
 }
-.progressCard .between:first-child b {
+.progressCard > .between:first-child b {
   font-size: 24px;
   letter-spacing: -0.6px;
 }
@@ -947,7 +947,7 @@ header {
   overflow: hidden;
   background: var(--track);
 }
-.track:nth-child(2) {
+.progressCard > .track:nth-child(2) {
   height: 10px;
   margin-bottom: 16px;
 }
@@ -964,7 +964,19 @@ header {
   margin-bottom: 4px;
   overflow: visible;
 }
-.track.limit::after,
+.limitGroup {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-bottom: 12px;
+}
+.breakdown .limitGroup {
+  margin: 0;
+}
+.limitGroup .between {
+  flex-wrap: wrap;
+  gap: 3px 6px;
+}
+.track.sugar::after,
 .track.sugar::before {
   content: "";
   position: absolute;
@@ -979,7 +991,7 @@ header {
 }
 small.limitGuide {
   display: block;
-  margin: 4px 0 12px;
+  margin: 4px 0 0;
   color: var(--muted);
 }
 .progressCard > small {

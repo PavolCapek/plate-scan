@@ -5,8 +5,8 @@ export const fields = {
   fat: "Fat",
   fibre: "Fibre",
   sugar: "Total sugar",
-  freeSugar: "Free sugar (est.)",
   saturated: "Saturated fat",
+  freeSugar: "Free sugar (est.)",
 };
 export const keys = Object.keys(fields);
 export function quantity(value) {

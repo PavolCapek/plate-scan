@@ -24,41 +24,66 @@ export function energyShare(values, partial, key) {
   return (values[key] * (key === "saturated" ? 9 : 4) * 100) / values.kcal;
 }
 
-export function limitRow(card, key, values, partial, kcal, weekly) {
+export function limitRow(card, key, values, partial, targets, weekly) {
   const sugar = key === "freeSugar";
   const grams = values[key];
-  const limit = kcal / (sugar ? 40 : 90);
   const known = grams != null && !partial.includes(key);
   const share = energyShare(values, partial, key);
+  // Dated saturated-fat targets are already summed for the selected period.
+  const limit = sugar ? targets?.kcal / 40 : targets?.saturated;
+  const group = element("div", null, "limitGroup");
   const row = element("div", null, "between");
   const amount = element("span");
   const text = grams == null ? "—" : number(grams, 1) + (known ? "" : "*");
-  amount.append(element("b", text), " g");
+  amount.append(element("b", text));
+  if (!sugar && limit > 0) amount.append(" / " + number(limit, 1) + " g limit");
+  else if (grams != null) amount.append(" g");
   row.append(element("span", fields[key]), amount);
-  card.append(row);
-  const basis = weekly ? share : known ? (grams / limit) * 10 : null;
-  if (basis != null) {
+  group.append(row);
+
+  // With a profile, saturated fat always uses the same gram scale as the row.
+  const byGrams = limit > 0 && (!sugar || !weekly);
+  const fraction = byGrams
+    ? grams == null || (sugar && !known)
+      ? null
+      : grams / limit
+    : share == null
+      ? null
+      : share / 10;
+  if (fraction != null) {
     const track = element("div", null, "track limit" + (sugar ? " sugar" : ""));
     track.setAttribute("aria-hidden", "true");
     const fill = element("div");
-    fill.style.width = Math.min(100, basis * 8) + "%";
+    fill.style.width = Math.min(100, fraction * (sugar ? 80 : 100)) + "%";
     track.append(fill);
-    card.append(track);
+    group.append(track);
   }
-  const guide = sugar
-    ? "5% ideal · " +
-      number(limit / 2, 1) +
-      " g / 10% limit · " +
-      number(limit, 1) +
-      " g"
-    : "10% limit · " + number(limit, 1) + " g";
-  const detail = weekly
-    ? (share == null
+  if (weekly) {
+    const detail =
+      share == null
         ? "Share unavailable"
-        : number(share, 1) + "% of logged calories") +
-      (sugar ? " · 5% ideal, <10% limit" : " · 10% limit")
-    : guide;
-  card.append(element("small", detail, "limitGuide"));
+        : number(share, 1) + "% of logged calories";
+    group.append(
+      element(
+        "small",
+        detail + (sugar ? " · 5% ideal, <10% limit" : " · 10% limit"),
+        "limitGuide",
+      ),
+    );
+  } else if (sugar) {
+    group.append(
+      element(
+        "small",
+        "5% ideal · " +
+          number(limit / 2, 1) +
+          " g / 10% limit · " +
+          number(limit, 1) +
+          " g",
+        "limitGuide",
+      ),
+    );
+  }
+  card.append(group);
 }
 
 export function progressCard(rows, targets, weekly) {
@@ -75,7 +100,7 @@ export function progressCard(rows, targets, weekly) {
     "sugar",
   ]) {
     if (key === "saturated" || key === "freeSugar") {
-      limitRow(card, key, values, partial, targets.kcal, weekly);
+      limitRow(card, key, values, partial, targets, weekly);
       continue;
     }
     const n = values[key],

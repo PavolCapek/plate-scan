@@ -514,7 +514,7 @@ function renderValues(target, values, partial = [], weekly = false) {
   target.replaceChildren();
   for (const key of keys) {
     if (weekly && (key === "saturated" || key === "freeSugar")) {
-      limitRow(target, key, values, partial, values.kcal, true);
+      limitRow(target, key, values, partial, null, true);
       continue;
     }
     const row = make("div", null, "row");
