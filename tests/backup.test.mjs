@@ -116,13 +116,31 @@ test("failed read-back cannot promote a Cloudflare file", async () => {
 
 test("older strength gain snapshots remain readable when the new split cannot fit", () => {
   const saved = {
-    ...profile, sex: "female", age: 80, height: 150, weight: 160,
-    training: "strength", goal: "gain", pace: "gradual",
+    ...profile,
+    sex: "female",
+    age: 80,
+    height: 150,
+    weight: 160,
+    training: "strength",
+    goal: "gain",
+    pace: "gradual",
   };
   assert.throws(() => recommendations(saved), /split/);
   const old = recommendations(saved, { legacy: true }).targets;
   validate({
-    meals: [], foods: [],
+    meals: [],
+    foods: [],
     targets: { profile: saved, baseline: old, changes: { "2026-04-01": old } },
   });
+});
+
+test("optional free sugar survives encrypted backup alongside older records", async () => {
+  const copy = structuredClone(data);
+  copy.foods[0].food.values.freeSugar = 0;
+  copy.meals[0].values.freeSugar = null;
+  const key = await passwordKey("test password only");
+  const restored = await decryptBackup(await encryptBackup(copy, key), key);
+  assert.deepEqual(restored.data, copy);
+  copy.meals[0].values.freeSugar = -2;
+  assert.throws(() => validate(copy));
 });

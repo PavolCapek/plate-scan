@@ -2,6 +2,8 @@
 
 GitHub Pages serves main /docs over HTTPS at https://pavolcapek.github.io/plate-scan/. No build. Keep personal records and credentials out of this public repository. Ink follows system appearance unless overridden. Photo notes render above the JPEG scan ID. See README for the separate plate-scan-results Worker, DB and keys. Only tools/shortcut.py --automatic signs the private ~/.plate-scan/Scan food.shortcut. Never publish it. Public download stays clipboard-only.
 
+Free sugar is optional in old nutrient records. Derive limits from kcal, never store sugar targets.
+
 ## Architecture and constraints
 
 - docs/app.mjs captures the rear camera frame and encodes JPEG synchronously inside the shutter tap to preserve Safari user activation for Web Share. Gallery and system camera attempt Share after decoding and retain a manual button if blocked. iPhone can return AbortError after a working Shortcut. Offer Import result and retry. WebKit can require a second Paste confirmation. Validate the scan ID on manual paste too.

@@ -53,6 +53,7 @@ async (page) => {
       [date, kcal, protein, carbs, fat, fibre, sugar, saturated],
     ] of rows.entries()) {
       const values = { kcal, protein, carbs, fat, fibre, sugar, saturated };
+      if (date === 17) values.freeSugar = 4;
       const name =
         [
           "Rice bowl",
@@ -75,8 +76,13 @@ async (page) => {
   });
   await el("openHistory").click();
   await summary("1545 kcal");
+  check(
+    (await el("daily").innerText()).includes("Free sugar (est.)"),
+    "estimate label",
+  );
   await el("weekView").click();
   await summary("8785 kcal");
+  await summary("8.7% of logged calories");
   await el("editProfile").click();
   await field("sex").selectOption("male");
   await field("age").fill("18");
@@ -122,6 +128,11 @@ async (page) => {
   );
   await page.locator("#weekChart button").nth(3).click();
   await summary("860 left");
+  await summary("5% ideal · 30.1 g / 10% limit · 60.1 g");
+  check(
+    (await page.locator(".track.sugar div").count()) === 1,
+    "free sugar estimate",
+  );
   check(
     (await el("daily").innerText()).includes("80 / 112 g"),
     "training protein",
@@ -144,7 +155,11 @@ async (page) => {
   await summary("2,672 kcal");
   await el("prev").click();
   await summary("335 over");
-  await summary("Over limit");
+  await summary("10% limit · 26.7 g");
+  check(
+    !(await el("daily").innerText()).includes("Over limit"),
+    "daily warning",
+  );
   await page.locator("#entries button").first().click();
   await page.getByRole("textbox", { name: "Calories kcal" }).fill("2500");
   await el("log").click();
@@ -152,6 +167,9 @@ async (page) => {
   await summary("95 over");
   await el("weekView").click();
   await summary("8,545 / 17,903 kcal");
+  await summary("9% of logged calories");
+  await summary("12* g");
+  await summary("Share unavailable");
   await page.setViewportSize({ width: 320, height: 680 });
   await fit();
   await el("prev").click();

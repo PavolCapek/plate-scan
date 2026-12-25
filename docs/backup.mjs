@@ -26,7 +26,11 @@ function nutrients(values) {
   shape(values, keys);
   check(
     keys.every(
-      (k) => values[k] === null || values[k] === 0 || positive(values[k]),
+      (k) =>
+        (k === "freeSugar" && !Object.hasOwn(values, k)) ||
+        values[k] === null ||
+        values[k] === 0 ||
+        positive(values[k]),
     ),
   );
 }
@@ -119,11 +123,14 @@ export function validate(data) {
     try {
       recommendations(targets.profile);
     } catch (error) {
-      if (targets.profile.training !== "strength" || targets.profile.goal !== "gain")
+      if (
+        targets.profile.training !== "strength" ||
+        targets.profile.goal !== "gain"
+      )
         throw error;
       recommendations(targets.profile, { legacy: true });
     }
-    const fields = keys.filter((k) => k !== "sugar");
+    const fields = keys.filter((k) => k !== "sugar" && k !== "freeSugar");
     function amounts(row) {
       shape(row, fields);
       check(fields.every((k) => positive(row[k])));

@@ -12,6 +12,55 @@ function element(tag, text, cls) {
 const number = (n, decimals = 0) =>
   n.toLocaleString("en-GB", { maximumFractionDigits: decimals });
 
+// Use complete logged energy for weekly shares, even in a short week.
+export function energyShare(values, partial, key) {
+  if (
+    !(values.kcal > 0) ||
+    values[key] == null ||
+    partial.includes("kcal") ||
+    partial.includes(key)
+  )
+    return null;
+  return (values[key] * (key === "saturated" ? 9 : 4) * 100) / values.kcal;
+}
+
+export function limitRow(card, key, values, partial, kcal, weekly) {
+  const sugar = key === "freeSugar";
+  const grams = values[key];
+  const limit = kcal / (sugar ? 40 : 90);
+  const known = grams != null && !partial.includes(key);
+  const share = energyShare(values, partial, key);
+  const row = element("div", null, "between");
+  const amount = element("span");
+  const text = grams == null ? "—" : number(grams, 1) + (known ? "" : "*");
+  amount.append(element("b", text), " g");
+  row.append(element("span", fields[key]), amount);
+  card.append(row);
+  const basis = weekly ? share : known ? (grams / limit) * 10 : null;
+  if (basis != null) {
+    const track = element("div", null, "track limit" + (sugar ? " sugar" : ""));
+    track.setAttribute("aria-hidden", "true");
+    const fill = element("div");
+    fill.style.width = Math.min(100, basis * 8) + "%";
+    track.append(fill);
+    card.append(track);
+  }
+  const guide = sugar
+    ? "5% ideal · " +
+      number(limit / 2, 1) +
+      " g / 10% limit · " +
+      number(limit, 1) +
+      " g"
+    : "10% limit · " + number(limit, 1) + " g";
+  const detail = weekly
+    ? (share == null
+        ? "Share unavailable"
+        : number(share, 1) + "% of logged calories") +
+      (sugar ? " · 5% ideal, <10% limit" : " · 10% limit")
+    : guide;
+  card.append(element("small", detail, "limitGuide"));
+}
+
 export function progressCard(rows, targets, weekly) {
   const { values, partial } = dayTotals(rows);
   const card = element("div", null, "panel progressCard");
@@ -22,13 +71,17 @@ export function progressCard(rows, targets, weekly) {
     "fat",
     "fibre",
     "saturated",
+    "freeSugar",
     "sugar",
   ]) {
+    if (key === "saturated" || key === "freeSugar") {
+      limitRow(card, key, values, partial, targets.kcal, weekly);
+      continue;
+    }
     const n = values[key],
       goal = targets[key];
-    const energy = key === "kcal",
-      limit = key === "saturated";
-    const label = key === "sugar" ? "Total sugar" : fields[key];
+    const energy = key === "kcal";
+    const label = fields[key];
     const line = element("div", null, "between");
     const amount = element("span");
     const decimals = energy ? 0 : 1;
@@ -38,7 +91,7 @@ export function progressCard(rows, targets, weekly) {
         : number(n, decimals) + (partial.includes(key) ? "*" : "");
     amount.append(element("b", value));
     if (goal != null) amount.append(" / " + number(goal, decimals));
-    amount.append(energy ? " kcal" : limit ? " g limit" : " g");
+    amount.append(energy ? " kcal" : " g");
     if (energy) {
       line.append(amount);
       if (!weekly && n !== null && !partial.includes(key)) {
@@ -57,15 +110,10 @@ export function progressCard(rows, targets, weekly) {
     if (goal == null) continue;
     const track = element("div", null, "track");
     track.setAttribute("aria-hidden", "true");
-    if (limit) track.classList.add("limit");
     if (n !== null) {
       const fill = element("div");
       fill.style.width = Math.min(100, (n / goal) * 100) + "%";
       track.append(fill);
-      if (limit && n > goal) {
-        track.classList.add("exceeded");
-        line.append(element("small", "Over limit"));
-      }
     }
     card.append(track);
   }
@@ -207,7 +255,8 @@ export function editProfile(record, onSaved) {
         preview.append(
           element(
             "small",
-            "Muscle gain · +" + number(targets.kcal - maintenance) +
+            "Muscle gain · +" +
+              number(targets.kcal - maintenance) +
               " kcal/day · 1.6 g protein/kg",
           ),
         );
@@ -229,7 +278,16 @@ export function editProfile(record, onSaved) {
         );
         preview.append(row);
       }
-      preview.append(element("small", "Total sugar is shown in grams only."));
+      preview.append(
+        element(
+          "small",
+          "Free sugar · 5% ideal (" +
+            number(targets.kcal / 80, 1) +
+            " g), below 10% (" +
+            number(targets.kcal / 40, 1) +
+            " g). Total sugar has no target.",
+        ),
+      );
       save.disabled = false;
       return { profile, targets };
     } catch (error) {

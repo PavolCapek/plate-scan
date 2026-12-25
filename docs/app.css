@@ -16,7 +16,6 @@
   --error: #9d2d27;
   --bar: #506886;
   --limit: #b08554;
-  --excess: #aa4329;
   font-family: "Helvetica Neue", Arial, sans-serif;
   background: var(--bg);
   color: var(--ink);
@@ -960,8 +959,28 @@ header {
 .track.limit div {
   background: var(--limit);
 }
-.track.exceeded div {
-  background: var(--excess);
+.track.limit {
+  position: relative;
+  margin-bottom: 4px;
+  overflow: visible;
+}
+.track.limit::after,
+.track.sugar::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 80%;
+  width: 2px;
+  background: var(--ink);
+}
+.track.sugar::before {
+  left: 40%;
+}
+small.limitGuide {
+  display: block;
+  margin: 4px 0 12px;
+  color: var(--muted);
 }
 .progressCard > small {
   margin-top: 8px;
@@ -1152,7 +1171,6 @@ header {
   --error: #ffad9e;
   --bar: #abc0df;
   --limit: #d5ac80;
-  --excess: #eda08c;
 }
 dialog {
   color: var(--ink);
@@ -1202,7 +1220,7 @@ main:has(.manualEntry:not([hidden])) header {
   margin: 0 0 6px;
 }
 .manualEntry #portion .numberRow {
-  margin-top: clamp(3px, 0.75svh, 8px);
+  margin-top: clamp(3px, 0.64svh, 8px);
 }
 .manualEntry #portion .reference {
   margin-top: 0;
@@ -1235,6 +1253,10 @@ main:has(.manualEntry:not([hidden])) header {
   }
   .manualEntry #portion .numberRow {
     margin-top: 2px;
+  }
+  .manualEntry #portion .numberRow :is(input, button) {
+    min-height: 39px;
+    padding-block: 6px;
   }
   .manualEntry .referenceRow {
     margin: 0;

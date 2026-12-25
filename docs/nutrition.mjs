@@ -4,7 +4,8 @@ export const fields = {
   carbs: "Carbs",
   fat: "Fat",
   fibre: "Fibre",
-  sugar: "Sugar",
+  sugar: "Total sugar",
+  freeSugar: "Free sugar (est.)",
   saturated: "Saturated fat",
 };
 export const keys = Object.keys(fields);
@@ -33,6 +34,8 @@ function nutrients(row) {
       throw Error("A nutrient value is unreadable. Please retry the scan.");
     values[key] = n;
   }
+  if (values.sugar != null && values.freeSugar > values.sugar)
+    values.freeSugar = null;
   if (values.kcal == null)
     throw Error("Calories are missing. Try sharing again.");
   return values;

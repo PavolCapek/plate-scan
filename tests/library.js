@@ -30,7 +30,10 @@ async (page) => {
   await el("entryName").fill("Vanilla whey");
   await field("Calories kcal").fill("390");
   await field("Protein g").fill("80");
-  await field("Sugar g").fill("0");
+  await field("Total sugar g").fill("0");
+  await field("Free sugar (est.) g").fill("1");
+  check(await el("saveFood").isDisabled(), "free sugar exceeds total");
+  await field("Free sugar (est.) g").fill("0");
   await field("Nutrition per").fill("0");
   check(await el("saveFood").isDisabled(), "zero basis");
   await field("Nutrition per").fill("100");

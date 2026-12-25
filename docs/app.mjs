@@ -21,7 +21,7 @@ import { waitForResult } from "./results.mjs";
 import { setupBackups } from "./backup-ui.mjs";
 import { setupUpdates } from "./updates.mjs";
 import { targetsFor, weekDates } from "./targets.mjs";
-import { editProfile, progressCard, renderWeek } from "./progress.mjs";
+import { editProfile, limitRow, progressCard, renderWeek } from "./progress.mjs";
 
 // WebKit can allow pinch gestures despite the viewport scale limits.
 document.addEventListener("gesturestart", (event) => event.preventDefault(), {
@@ -510,9 +510,13 @@ function displayValue(key, n) {
     ? Math.round(n) + " kcal"
     : Math.round(n * 10) / 10 + " g";
 }
-function renderValues(target, values, partial = []) {
+function renderValues(target, values, partial = [], weekly = false) {
   target.replaceChildren();
   for (const key of keys) {
+    if (weekly && (key === "saturated" || key === "freeSugar")) {
+      limitRow(target, key, values, partial, values.kcal, true);
+      continue;
+    }
     const row = make("div", null, "row");
     row.append(
       make("span", fields[key]),
@@ -731,6 +735,14 @@ function review(
     $("log").disabled = $("saveFood").disabled = true;
     for (const { button, active } of presets)
       button.setAttribute("aria-pressed", String(active()));
+    for (const row of rows) {
+      const { sugar, freeSugar } = row.values;
+      if (sugar != null && freeSugar > sugar) {
+        $("saveNote").textContent = "Free sugar can’t exceed total sugar.";
+        summary.replaceChildren();
+        return;
+      }
+    }
     const totalWeight = weights.reduce((n, w) => n + quantity(w), 0);
     weightText.textContent = Number.isFinite(totalWeight)
       ? pretty(totalWeight) + " g total"
@@ -1143,7 +1155,7 @@ async function openDay(day, week = false) {
     } else if (rows.length) {
       const { values, partial } = dayTotals(rows);
       const card = make("div", null, "panel breakdown");
-      renderValues(card, values, partial);
+      renderValues(card, values, partial, week);
       $("daily").append(card);
     }
     if (week) return;

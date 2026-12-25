@@ -38,8 +38,8 @@ Before taking or choosing a photo, optionally enter up to 180 characters of cont
 
 Open **History → Set up targets** to preview a personal plan. Enter age in years, sex for the equation, height in cm and weight in kg. Include workouts in your usual activity. Training type changes the nutrient split without counting exercise twice. You can keep logging meals without a profile.
 
-- **Day** shows the amount logged against each target. The calorie balance appears when all logged meals have calories. Saturated fat has an upper limit. Total sugar includes naturally occurring sugars, so it has no free sugar target.
-- **Week** totals Monday through Sunday. Tap a day in the calorie chart to see its meals. The full weekly target remains in place for incomplete weeks. A day counts as logged when it has at least one entry.
+- **Day** shows the amount logged against each target. The calorie balance appears when all logged meals have calories. Saturated fat has a neutral marker at 10% of target calories. Estimated free sugar has markers at 5% and 10%. Total sugar remains informational. Free sugars include added sugars, honey, syrups and fruit juice, excluding sugars naturally in whole fruit and plain milk. Reinstall the updated Shortcut for estimates. Older scans and ambiguous labels can show an unknown value. Leave unknown amounts blank.
+- **Week** totals Monday through Sunday. Tap a day in the calorie chart to see its meals. Weekly saturated fat and free sugar percentages use their total calories divided by all logged calories. Missing nutrient or calorie values suppress the corresponding percentage. Other targets use the full week. A day counts as logged when it has at least one entry.
 - Your first profile provides a comparison for all existing meals. **Edit profile** changes targets from today, even when viewing an earlier date. The weekly target adds the seven applicable daily targets before rounding. Update age and weight as they change.
 
 ### Calculation
