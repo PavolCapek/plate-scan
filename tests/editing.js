@@ -28,7 +28,7 @@ async (page) => {
       },
       { ...data, scan },
     );
-    await tap("Import result");
+    await tap("Import from clipboard");
   }
   async function replace(name, before, after) {
     const input = field(name);
@@ -82,18 +82,46 @@ async (page) => {
       (await field("Cooked rice g").inputValue()) === "75",
       "preserve previous manual weight",
     );
+    mobile.once("dialog", (dialog) => dialog.dismiss());
+    await tap("Back");
+    check(
+      (await field("Cooked rice g").inputValue()) === "75",
+      "protected edits",
+    );
+    mobile.once("dialog", (dialog) => dialog.accept());
     await tap("New scan");
     await scan({
       kind: "label",
       basis: 100,
       unit: "g",
-      pack: 200,
+      pack: 80,
       kcal: 356,
       protein: 25,
     });
-    await tap("Full pack");
+    const log = button("Log meal");
+    check(
+      (await log.isDisabled()) &&
+        (await field("Consumed g").inputValue()) === "",
+      "unconfirmed portion",
+    );
+    await tap("½ pack 40 g");
+    check(
+      (await field("Consumed g").inputValue()) === "40" &&
+        (await log.isEnabled()),
+      "half pack",
+    );
+    await tap("Full pack 80 g");
+    check(
+      (await field("Consumed g").inputValue()) === "80" &&
+        (await mobile.getByText("285 kcal").isVisible()),
+      "full pack",
+    );
     await tap("Revert Consumed");
-    check((await field("Consumed g").inputValue()) === "100", "revert pack");
+    check(
+      (await field("Consumed g").inputValue()) === "" &&
+        (await log.isDisabled()),
+      "revert pack",
+    );
     await tap("Edit values");
     await replace("Protein g", "25", "19");
     await tap("Revert Protein");
@@ -118,4 +146,4 @@ async (page) => {
   } finally {
     await context.close();
   }
-}
+};

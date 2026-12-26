@@ -97,9 +97,40 @@ function clearScan() {
   $("paste").value = "";
   $("manual").hidden = true;
 }
+// Only unfinished manual entries belong in this tab, never in the diary.
+const draftKey = "plate-scan-manual-draft";
+let draft = null;
+try {
+  const stored = JSON.parse(sessionStorage.getItem(draftKey));
+  if (
+    stored?.fields &&
+    [
+      stored.name,
+      stored.day,
+      stored.time,
+      stored.unit,
+      stored.fields.basis,
+      ...keys.map((k) => stored.fields[k]),
+    ].every((v) => typeof v === "string")
+  )
+    draft = stored;
+} catch {}
+function keepDraft(value) {
+  draft = value;
+  $("draftBadge").hidden = !draft;
+  try {
+    if (draft) sessionStorage.setItem(draftKey, JSON.stringify(draft));
+    else sessionStorage.removeItem(draftKey);
+  } catch {} // Keep the in-memory copy when session storage is unavailable.
+}
+$("draftBadge").hidden = !draft;
+let saveOpenDraft;
+window.addEventListener("pagehide", () => saveOpenDraft?.());
 let writing = false;
 function reset() {
   if (writing) return;
+  saveOpenDraft = null;
+  $("discardDraft").onclick = null;
   $("log").onclick = $("deleteMeal").onclick = null;
   $("saveFood").onclick = $("entryName").oninput = null;
   $("entryName").value = "";
@@ -424,22 +455,50 @@ function readyToShare(prepared, started, openShare = true) {
   const photo = !!pending.file;
   $("photo").parentElement.hidden = !photo;
   $("editDescription").hidden = photo;
-  $("shareLabel").textContent = photo ? "Share photo" : "Share description";
   if (photo) {
     $("photoNote").value = "";
     $("photo").src = URL.createObjectURL(pending.file);
   }
   $("code").textContent = "Scan " + pending.id;
   $("forward").disabled = false;
-  $("sendTitle").textContent = "Send to Scan food";
-  $("guide").textContent = photo
-    ? "Tap Share photo and choose Scan food Auto for automatic import."
-    : "Tap Share description and choose Scan food Auto for automatic import.";
-  $("forward").className = "primary";
-  $("import").className = "secondary";
-  $("send").insertBefore($("forward"), $("import"));
+  shareState("ready");
   show("send");
   if (openShare) shareScan(photo);
+}
+function shareState(state, detail) {
+  const ready = state === "ready";
+  const waiting = state === "waiting" || state === "retry";
+  const manual = state === "manual";
+  const title = ready
+    ? "Share your meal"
+    : waiting
+      ? "Waiting for Scan food Auto…"
+      : "Import your result";
+  const guide =
+    detail ??
+    (ready
+      ? "Choose Scan food Auto in the share sheet for automatic import."
+      : "Review opens automatically when your result arrives.");
+  if (
+    !ready &&
+    $("sendTitle").textContent === title &&
+    $("guide").textContent === guide &&
+    $("send").dataset.state === state
+  )
+    return;
+  $("send").dataset.state = state;
+  $("shareStatus").classList.toggle("waiting", waiting);
+  $("sendTitle").textContent = title;
+  $("guide").textContent = guide;
+  $("shareLabel").textContent = ready
+    ? pending.file
+      ? "Share photo"
+      : "Share description"
+    : "Share again";
+  $("forward").className = ready ? "primary" : "secondary";
+  $("import").className = manual ? "primary" : "secondary";
+  if (ready) $("forward").after($("import"));
+  else $("forward").before($("import"));
 }
 $("forward").onclick = () => shareScan(false);
 async function shareScan(automatic) {
@@ -469,11 +528,11 @@ async function shareScan(automatic) {
     await sharing;
   } catch (error) {
     if (pending !== scan) return;
-    if (error.name !== "AbortError") scan.stopWaiting?.();
-    // A native picker can outlast the tap Safari needs to open the sheet.
-    if (automatic && error.name === "NotAllowedError") return;
     // iOS can report AbortError even after Scan food has copied its reply.
     if (error.name !== "AbortError") {
+      scan.stopWaiting?.();
+      shareState("ready");
+      if (automatic && error.name === "NotAllowedError") return;
       message("Couldn’t open Share. Try sharing again.");
       return;
     }
@@ -481,24 +540,20 @@ async function shareScan(automatic) {
     scan.sharing = false;
     if (pending === scan) $("forward").disabled = false;
   }
-  if (pending !== scan) return;
-  $("sendTitle").textContent = "Review the response";
-  if (!scan.stopWaiting) watchScan(scan);
-  $("forward").className = "secondary";
-  $("import").className = "primary";
-  $("send").insertBefore($("import"), $("forward"));
+  if (pending === scan && !scan.stopWaiting) watchScan(scan);
 }
 function watchScan(scan) {
-  $("guide").textContent = "Waiting for Scan food…";
+  shareState("waiting");
   scan.stopWaiting = waitForResult(
     scan,
-    (text) => {
-      if (pending === scan) $("guide").textContent = text;
+    (state, detail) => {
+      if (pending === scan) shareState(state, detail);
     },
     (text) => {
       if (pending !== scan) return;
-      $("guide").textContent = "Check the result or share again.";
       receive(text, scan);
+      if (pending === scan)
+        shareState("manual", "Check the copied result or share again.");
     },
   );
 }
@@ -668,6 +723,7 @@ function referenceRow(food, onChange) {
     food.unit = unit.value;
     onChange(food.basis);
   }
+  input.dataset.field = "basis";
   label.classList.add("reference");
   const row = make("div", null, "between referenceRow");
   row.append(label, unit);
@@ -717,10 +773,10 @@ function review(
   } = {},
 ) {
   clearScan();
-  $("review").classList.toggle(
-    "manualEntry",
-    food.kind === "manual" && !editor && !entry,
-  );
+  const manualEntry = food.kind === "manual" && !editor && !entry;
+  const newLabel = food.kind === "label" && !entry;
+  $("review").classList.toggle("manualEntry", manualEntry);
+  $("discardDraft").hidden = !manualEntry;
   const reusable = food.kind === "library",
     packaged = food.kind === "label" || reusable,
     plate = food.kind === "plate";
@@ -732,7 +788,9 @@ function review(
   // Edit and save the consumed grams, applying that fraction just once.
   const weights = entry
     ? eaten(food, entry.weights, entry.share)
-    : rows.map((r) => r.g ?? r.usual ?? r.basis);
+    : newLabel
+      ? [null]
+      : rows.map((r) => r.g ?? r.usual ?? r.basis);
   const controls = [],
     presets = [],
     editors = [];
@@ -760,7 +818,7 @@ function review(
   $("saveNote").textContent = "";
   $("deleteMeal").textContent = editor ? "Remove from library" : "Delete entry";
   $("elapsed").textContent = seconds != null ? seconds + " s to review" : "";
-  $("entryName").value = food.name;
+  $("entryName").value = manualEntry ? "" : food.name;
   const eatenAt = entry?.when ?? when;
   mealDay.value = eatenAt.slice(0, 10);
   $("mealTime").value = eatenAt.slice(11, 16);
@@ -769,7 +827,7 @@ function review(
   $("log").textContent = entry ? "Save changes" : "Log meal";
   $("discard").textContent =
     entry || saved || food.kind === "manual" ? "Cancel" : "New scan";
-  $("discard").onclick =
+  const leave =
     back ??
     (entry
       ? () => {
@@ -842,9 +900,12 @@ function review(
   }
   const weightText = make("span");
   let result;
-  $("entryName").oninput = () => ($("saveNote").textContent = "");
+  $("entryName").oninput = manualEntry
+    ? update
+    : () => ($("saveNote").textContent = "");
   function update() {
     result = null;
+    $("manualHint").hidden = true;
     $("saveNote").textContent = "";
     $("log").disabled = $("saveFood").disabled = true;
     for (const { button, active } of presets)
@@ -857,6 +918,17 @@ function review(
         return;
       }
     }
+    if (newLabel && !(quantity(weights[0]) > 0)) {
+      summary.replaceChildren(
+        make(
+          "p",
+          food.pack
+            ? "Choose a pack portion or enter the amount you ate."
+            : "Enter the amount you ate to see your nutrition.",
+        ),
+      );
+      return;
+    }
     const totalWeight = weights.reduce((n, w) => n + quantity(w), 0);
     weightText.textContent = Number.isFinite(totalWeight)
       ? pretty(totalWeight) + " g total"
@@ -866,6 +938,14 @@ function review(
       if (keys.every((k) => calculated[k] == null)) throw Error();
       result = calculated;
     } catch {
+      if (manualEntry) {
+        $("manualHint").textContent = !(food.basis > 0)
+          ? "Enter a positive amount in Per."
+          : keys.every((k) => food.values[k] == null)
+            ? "Enter at least one nutrient to log a meal."
+            : "Check the nutrient values.";
+        $("manualHint").hidden = false;
+      }
       summary.replaceChildren(
         make(
           "p",
@@ -878,6 +958,11 @@ function review(
     }
     $("log").disabled = $("saveFood").disabled =
       writing || Boolean(portion.querySelector(".weighed:not([hidden])"));
+    if (manualEntry && !$("entryName").value.trim()) {
+      $("saveFood").disabled = true;
+      $("manualHint").hidden = false;
+      $("manualHint").textContent = "Add a name to save to the library.";
+    }
     renderValues(summary, result);
   }
   function setWeights(values) {
@@ -920,7 +1005,9 @@ function review(
         () => quantity(weights[0]) === size,
         () => setWeights([size]),
       );
+      group.lastElementChild.append(make("span", amountText(size, food.unit)));
     }
+    group.classList.add("packSizes");
     portion.append(group);
   }
   if (
@@ -1009,7 +1096,7 @@ function review(
       editors.push(box);
     }
     for (const key of keys) {
-      const { label } = numberRow(
+      const { label, input } = numberRow(
         fields[key],
         key === "kcal" ? "kcal" : "g",
         row.values[key],
@@ -1018,6 +1105,7 @@ function review(
           update();
         },
       );
+      if (manualEntry) input.dataset.field = key;
       box.append(label);
     }
     portion.append(box);
@@ -1110,8 +1198,11 @@ function review(
       $("review").inert = false;
     }
     if (editor) back();
-    else
+    else {
+      if (!entry) baseline = reviewState();
+      if (manualEntry) keepDraft(null);
       $("saveNote").textContent = "Saved to library. Your log hasn’t changed.";
+    }
   }
   $("saveFood").onclick = () => storeFood(false);
   async function commit(deleting) {
@@ -1152,11 +1243,58 @@ function review(
       $("logControls").inert = false;
       update();
     }
+    if (manualEntry) keepDraft(null);
     reset();
     await openDay((deleting ? entry.when : date).slice(0, 10));
   }
   $("log").onclick = () => commit(false);
   $("deleteMeal").onclick = () => (editor ? storeFood(true) : commit(true));
+  // Compare the actual controls, including per-field undo and date changes.
+  function reviewState() {
+    return {
+      name: $("entryName").value,
+      day: mealDay.value,
+      time: $("mealTime").value,
+      unit: portion.querySelector("select")?.value,
+      fields: Object.fromEntries(
+        Array.from(
+          portion.querySelectorAll("input:not(.weighed input)"),
+          (input, i) => [input.dataset.field ?? i, input.value],
+        ),
+      ),
+    };
+  }
+  let baseline = reviewState();
+  const changed = () =>
+    JSON.stringify(reviewState()) !== JSON.stringify(baseline);
+  if (manualEntry) {
+    if (draft) {
+      $("entryName").value = draft.name;
+      mealDay.value = draft.day;
+      $("mealTime").value = draft.time;
+      displayMealDay();
+      const unit = portion.querySelector("select");
+      unit.value = draft.unit;
+      unit.dispatchEvent(new Event("change"));
+      portion.querySelectorAll("input").forEach((input) => {
+        input.value = draft.fields[input.dataset.field];
+        input.dispatchEvent(new Event("input"));
+      });
+    }
+    saveOpenDraft = () => keepDraft(changed() ? reviewState() : null);
+    $("discardDraft").onclick = () => {
+      if (writing || (changed() && !confirm("Discard this manual entry?")))
+        return;
+      keepDraft(null);
+      reset();
+    };
+  }
+  $("discard").onclick = () => {
+    if (writing) return;
+    if (manualEntry) saveOpenDraft();
+    else if (changed() && !confirm("Discard your unsaved changes?")) return;
+    leave();
+  };
   update();
   show("review");
 }
@@ -1206,7 +1344,6 @@ function manual(when) {
     },
     { when },
   );
-  $("entryName").value = "";
 }
 $("manualAdd").onclick = () => manual(localTime());
 $("openHistory").onclick = () => openDay(today());

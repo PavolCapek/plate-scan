@@ -91,6 +91,19 @@ async (page) => {
       .querySelector("#correctionReport")
       .textContent.includes("1 meal updated"),
   );
+  await page.click("#setup");
+  await page.click("#openBackup");
+  await page.click("#checkCorrections");
+  await page
+    .locator("#correctionStatus")
+    .filter({ hasText: "No new corrections" })
+    .waitFor();
+  if (
+    !(await page.locator("#correctionReport").innerText()).includes(
+      "1 saved food updated",
+    )
+  )
+    throw Error("Manual check cleared the last receipt");
   return page.evaluate(async (device) => {
     const d = await import("./diary.mjs");
     const receipt = await d.lastCorrection(device);

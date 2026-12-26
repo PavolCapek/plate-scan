@@ -193,15 +193,27 @@ async (page) => {
     "Cloudflare contacted during file export",
   );
   await page.context().setOffline(false);
+  await click("checkCorrections");
+  check(
+    await el("connectionCode").evaluate((el) => el === document.activeElement),
+    "connect from corrections",
+  );
   await el("connectionCode").fill("Y".repeat(43));
   await click("cloudConnect");
   await status("Check your connection code");
   await el("connectionCode").fill("X".repeat(43));
   await click("cloudConnect");
   await el("cloudActions").waitFor();
+  await click("checkCorrections");
+  await el("unlockTitle").filter({ hasText: "Automatic backup" }).waitFor();
+  await click("backupBack");
   await click("cloudAuto");
   await unlock();
   await status("Backup verified");
+  await click("checkCorrections");
+  await el("correctionStatus")
+    .filter({ hasText: "No new corrections" })
+    .waitFor();
   await click("backupClose");
   await page.locator(".close").click();
   await page.context().setOffline(true);
@@ -240,6 +252,7 @@ async (page) => {
     settings: JSON.stringify(localStorage),
     diary: JSON.stringify(await diary.snapshot()),
   }));
+  await page.click("#manageCloud summary");
   await click("cloudReset");
   await page.evaluate(() => (window.corrupt = true));
   await unlock(false, newPassword);
@@ -303,4 +316,4 @@ async (page) => {
     cloud: await page.evaluate(() => stats),
     offline: true,
   };
-}
+};

@@ -27,6 +27,6 @@ async (page) => {
       throw Error("Download failed");
   }
   await page.click("#instructions .close");
-  if (await page.locator("#saveShortcut").getAttribute("href")) throw Error("Stale download");
+  await page.waitForFunction(() => !document.getElementById("saveShortcut").hasAttribute("href"));
   return { passed: true };
 }

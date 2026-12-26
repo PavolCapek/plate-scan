@@ -31,7 +31,10 @@ export function waitForResult(scan, status, receive) {
     if (busy || stopped || document.hidden) return;
     clearTimeout(timer);
     if (Date.now() >= until) {
-      status("Automatic import timed out. Use Import result or share again.");
+      status(
+        "manual",
+        "Automatic import timed out. Import the copied result or share again.",
+      );
       return stop();
     }
     busy = true;
@@ -41,7 +44,8 @@ export function waitForResult(scan, status, receive) {
       if (stopped) return;
       if (!session?.code) {
         status(
-          "Tap Import result. For automatic import, connect Cloudflare in Setup.",
+          "manual",
+          "Use the copied result. Connect Cloudflare in Setup for automatic import.",
         );
         return stop();
       }
@@ -70,16 +74,20 @@ export function waitForResult(scan, status, receive) {
         return;
       }
       if (response.status === 401) {
-        status("Automatic import isn’t connected. Tap Import result.");
+        status(
+          "manual",
+          "Automatic import is disconnected. Import the copied result or reconnect in Setup.",
+        );
         return stop();
       }
       if (response.status !== 204) throw Error();
-      status(
-        "Waiting for Scan food… If you use the clipboard Shortcut, tap Import result.",
-      );
+      status("waiting");
     } catch {
       if (!stopped)
-        status("Retrying automatic import… You can also tap Import result.");
+        status(
+          "retry",
+          "Retrying automatic import. You can also use the copied result.",
+        );
     } finally {
       clearTimeout(timeout);
       busy = false;

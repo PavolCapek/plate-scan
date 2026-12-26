@@ -10,7 +10,8 @@ async (page) => {
     Object.defineProperty(navigator, "canShare", { value: () => true });
     Object.defineProperty(navigator, "share", {
       value: async () => {
-        if (window.mode === "pending") return new Promise(resolve => window.finishShare = resolve);
+        if (window.mode === "pending")
+          return new Promise((resolve) => (window.finishShare = resolve));
         throw new DOMException("Dismissed", "AbortError");
       },
     });
@@ -34,6 +35,7 @@ async (page) => {
       )
         window.invalid.push("request");
       window.polls++;
+      if (window.mode === "slow") return new Response(null, { status: 204 });
       if (window.mode === "offline") throw Error("offline");
       if (window.polls === 1) return new Response(null, { status: 204 });
       return Response.json({
@@ -47,6 +49,12 @@ async (page) => {
   await page.click("#describe");
   await page.fill("#description", "Rice");
   await page.click("#submitDescription");
+  await page.waitForSelector("#shareStatus.waiting");
+  if (
+    !(await page.isVisible("#import.secondary")) ||
+    !(await page.isVisible("#forward.secondary"))
+  )
+    throw Error("Manual controls promoted during automatic import");
   await page.waitForSelector("#review");
   await page.click("#discard");
   await page.evaluate(() => (window.mode = "stale"));
@@ -72,5 +80,19 @@ async (page) => {
   await page.waitForSelector("#review");
   if (await page.evaluate(() => window.reads || window.invalid.length))
     throw Error("Clipboard access or wrong request");
+  await page.click("#discard");
+  await page.evaluate(() => (window.mode = "slow"));
+  await page.click("#describe");
+  await page.fill("#description", "Lunch");
+  await page.click("#submitDescription");
+  await page.waitForSelector("#shareStatus.waiting");
+  await page.evaluate(() => {
+    const now = Date.now();
+    Date.now = () => now + 301000;
+    window.dispatchEvent(new Event("focus"));
+  });
+  await page.waitForSelector("#import.primary");
+  if (!(await page.textContent("#guide")).includes("timed out"))
+    throw Error("missing timeout fallback");
   return { passed: true };
-}
+};

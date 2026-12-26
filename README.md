@@ -4,7 +4,7 @@
 
 ## Automatic import
 
-Connect Cloudflare once in Setup → Backup & restore. Tap **Setup → Download automatic Shortcut**. Open **Scan food Auto** in Files and add it to Shortcuts. Choose **Scan food Auto** when sharing. Approve access to the results Worker if prompted. Return to the app after sharing a photo or description. Keep the current scan open until review appears. The Shortcut also copies the response locally, so **Import result** still works if delivery fails. The public download is clipboard-only.
+Connect Cloudflare once in Setup → Backup & restore. Tap **Setup → Download automatic Shortcut**. Open **Scan food Auto** in Files and add it to Shortcuts. Choose **Scan food Auto** when sharing. Approve access to the results Worker if prompted. Return to the app after sharing a photo or description. Keep the current scan open until review appears. The Shortcut also copies the response locally, so **Import from clipboard** still works if delivery fails. The public download is clipboard-only.
 
 The private Shortcut posts the model response over HTTPS to a separate Worker. The app polls while visible for up to five minutes after sharing. The Worker consumes the matching response in one read and refuses results five minutes after receipt. A minute timer removes expired rows. This is temporary plaintext processing separate from encrypted backups. D1 recovery history may retain deleted rows.
 
@@ -18,7 +18,7 @@ Deploy worker/results.mjs as plate-scan-results with its own D1 database plate-s
 
 ## Requested corrections
 
-With automatic backup enabled, Plate Scan checks for encrypted corrections on launch and periodically while open. Use **Setup → Backup & restore → Check for corrections** to check immediately. Only unchanged meals and saved foods matching the source backup are updated. Library corrections only fill missing nutrients. Newer edits and targets are preserved and deleted entries stay deleted. Version 2.9.6 can finish library corrections after an older client has processed the meals. The next automatic backup records the result.
+With automatic backup enabled, Plate Scan checks for encrypted corrections on launch and periodically while open. Use **Setup → Backup & restore → Corrections → Check now** to check immediately. Only unchanged meals and saved foods matching the source backup are updated. Library corrections only fill missing nutrients. Newer edits and targets are preserved and deleted entries stay deleted. Version 2.9.6 can finish library corrections after an older client has processed the meals. The next automatic backup records the result.
 
 For an explicitly requested recalculation on the setup Mac, use `node tools/corrections.mjs` with these commands. The tool reads the backup password from macOS Keychain (service Plate Scan backup, account PlateScan). Keep all working files private and outside Git. Set PLATE_DEVICE to the intended backup series if there are several.
 
@@ -31,7 +31,7 @@ For an explicitly requested recalculation on the setup Mac, use `node tools/corr
 Choose **Add from food library** for any saved items and adjust their quantities. Type only the other foods. The app adds saved values locally after import, or opens review directly if no description is needed. Meals with mixed units save to the library as one serving.
 
 
-For manual import, replace the older image-only **Scan food** Shortcut using **Setup → Download Scan food**. Tap **Describe meal** below **Choose from photos**. Enter the foods and any known amounts, then tap **Share description → Scan food**. The prompt asks ChatGPT to use stated amounts and estimate missing portions. Tap **Import result**, check the weights and nutrition, then **Log meal**.
+For manual import, replace the older image-only **Scan food** Shortcut using **Setup → Download Scan food**. Tap **Describe meal** below **Choose from photos**. Enter the foods and any known amounts, then tap **Share description → Scan food**. The prompt asks ChatGPT to use stated amounts and estimate missing portions. Tap **Import from clipboard**, check the weights and nutrition, then **Log meal**.
 
 ## Photo notes
 
@@ -41,9 +41,13 @@ Before taking or choosing a photo, optionally enter up to 180 characters of cont
 
 1. In Safari, use Share → Add to Home Screen. Open **Setup** in Plate Scan.
 2. Connect your ChatGPT account in Apple Intelligence & Siri. Download [Scan food](https://pavolcapek.github.io/plate-scan/Scan%20food.shortcut) and open it from Files. Review the two actions and add the Shortcut. Use Model should use ChatGPT and Copy to Clipboard should have Local Only enabled. Setup also includes manual construction instructions.
-3. Tap **Take photo**, allow camera access and frame the label or plate. Tap **Capture & share** and choose **Scan food** in the Share menu. You can also use the system camera or choose an existing photo. If the menu doesn’t open automatically, tap **Share photo**. Wait for the Shortcut to finish. Tap **Import result**, then tap **Paste** if iOS asks to confirm clipboard access. A valid manual paste opens the review immediately. With a keyboard you can paste directly on the response screen using Command-V. [WebKit](https://webkit.org/blog/10855/async-clipboard-api/) requires confirmation when the app reads clipboard content copied by another app.
-4. For packaged food, enter the amount consumed in the displayed unit. For a plate, enter the grams you ate for each food or use **Adjust total** to scale the ingredients proportionally. **Revert total** restores the weights before the last adjustment. Tap a number to select it, type a replacement and use the curved arrow beside a changed field to undo its edit. Use **Edit values** to correct nutrition at the original reference weight.
+3. Tap **Take photo**, allow camera access and frame the label or plate. Tap **Capture & share** and choose **Scan food** in the Share menu. You can also use the system camera or choose an existing photo. If the menu doesn’t open automatically, tap **Share photo**. Wait for the Shortcut to finish. Tap **Import from clipboard**, then tap **Paste** if iOS asks to confirm clipboard access. A valid manual paste opens the review immediately. With a keyboard you can paste directly on the response screen using Command-V. [WebKit](https://webkit.org/blog/10855/async-clipboard-api/) requires confirmation when the app reads clipboard content copied by another app.
+4. A new label scan starts with a blank consumed amount. Tap a pack portion or enter the amount you ate. Saved foods and History keep their portions. For a plate, enter the grams you ate for each food or use **Adjust total** to scale the ingredients proportionally. **Revert total** restores the weights before the last adjustment. Tap a number to select it, type a replacement and use the curved arrow beside a changed field to undo its edit. Use **Edit values** to correct nutrition at the original reference weight.
 5. Check the name and date, then tap **Log meal**. **New scan** discards the review.
+
+## Manual entry
+
+Back keeps the unfinished entry in this tab. Choose **Manual entry** again to resume, including the original date and time. **Discard draft**, **Log meal** or a successful **Save to library** clears the draft. Drafts are excluded from backups.
 
 ## Food library
 
@@ -82,9 +86,9 @@ Use ordinary logging during pregnancy or breastfeeding, with a prescribed diet o
 Open **Setup → Backup & restore** in the Home Screen app where you log meals. Both options include meal history, explicitly saved library foods, your current profile and historical targets. Photos, credentials and connection settings stay out of the backup. Plate Scan encrypts each copy on your device. **Save your backup password separately. A lost password cannot be recovered.** Use at least 12 characters. Backups have a 32 MiB limit.
 
 - **Connect Cloudflare** once per trusted installation using the private connection code. Save the code in Apple Passwords for use on another phone. Anyone with the code can access the encrypted files. Keep the backup password separate. Connecting alone uploads nothing.
-- Tap **Turn on automatic backup** and enter a backup password twice. Wait for verification. The app remembers the connection code and a non-extractable encryption key in IndexedDB and resumes after reopening. Offline edits are backed up when the app is open and online again. **Back up now** makes an immediate copy. **Disconnect** forgets this installation’s code and key and leaves remote copies intact.
+- Tap **Turn on automatic backup** and enter a backup password twice. Wait for verification. The app remembers the connection code and a non-extractable encryption key in IndexedDB and resumes after reopening. Offline edits are backed up when the app is open and online again. **Back up now** makes an immediate copy. **Manage connection → Disconnect** forgets this installation’s code and key and leaves remote copies intact.
 - Each verified copy contains the entire diary. Cloudflare keeps the latest verified copy for each of the last 30 days with backups per installation and password history, subject to database space. Empty diaries cannot replace a backup. An amber dot on Setup indicates a pause or error.
-- **Reset backup password** starts a separate history from local data. Check your diary is complete first. Previous copies remain encrypted with the original password.
+- **Manage connection → Reset backup password** starts a separate history from local data. Check your diary is complete first. Previous copies remain encrypted with the original password.
 - **Export backup file** works offline. Tap **Prepare file** and save the encrypted `.platescan` file to Files or iCloud Drive. Keep an independent copy before clearing site data or removing the app.
 - On a new phone, connect with the same code and choose **Restore from Cloudflare** before enabling automatic backup. Alternatively choose **Restore from file**. Enter the original backup password, review the date and counts, then choose **Replace this diary**. This replaces all local records together and turns automatic backup off. Export your current diary first if you need both copies.
 - Version 2.5 removes Google Drive access. Older Drive copies remain in Google’s app folder and are not migrated. Make a fresh Cloudflare backup from the installation containing your history. Existing encrypted file exports still work.
@@ -94,7 +98,7 @@ Open **Setup → Backup & restore** in the Home Screen app where you log meals. 
 - Compare one clear label against the result. Test decimals, missing fibre, the per-serving and per-100 g columns, and the difference between dry and prepared values. Include Slovak, Czech, English and German examples.
 - Compare a plate with known portions against the proposed components and weights. Change one amount and check the totals.
 - Record time to review, number of taps, prompts on a second use, readability of the six-digit code and how often the result needs correcting. The displayed time starts when the browser receives the photo and includes time spent in the Share menu.
-- Check that **Capture & share** opens Share in one tap and the camera stops. After running the Shortcut, **Import result** should appear first without a cancellation warning. Close Share once without running the Shortcut and check that **Share photo** reopens it. An older response must fail the current photo check.
+- Check that **Capture & share** opens Share in one tap and the camera stops. Automatic import shows a waiting indicator until review opens. A disconnected device or timed-out scan promotes **Import from clipboard**. Close Share once without running the Shortcut and check that **Share again** reopens it. An older response must fail the current photo check.
 
 ## Data flow
 

@@ -93,10 +93,23 @@ export function setupBackups(safeToReplace, refresh) {
     $("cloudLast").textContent = settings.last
       ? "Last verified on this device · " + time(settings.last)
       : "No verified backup on this device yet.";
-    $("checkCorrections").hidden = !auto;
+    $("checkCorrections").textContent = auto
+      ? "Check now"
+      : !active
+        ? "Enter connection code"
+        : paused
+          ? "Resume automatic backup"
+          : "Enable automatic backup";
+    $("correctionHint").textContent = auto
+      ? "Meals and saved foods are checked automatically."
+      : !active
+        ? "Connect and enable automatic backup to receive corrections."
+        : "Automatic backup must be on to check for corrections.";
+    $("manageCloud").hidden = !active;
+    if (!active) $("manageCloud").open = false;
     $("cloudActions").hidden = !active;
     $("cloudLogin").hidden = active;
-    $("cloudDisconnect").hidden = !active;
+
     $("cloudAuto").textContent = auto
       ? "Turn off automatic backup"
       : paused
@@ -114,6 +127,7 @@ export function setupBackups(safeToReplace, refresh) {
     for (const section of dialog.querySelectorAll(":scope > section"))
       section.hidden = section.id !== id;
     $("backupBack").hidden = id === "backupHome";
+    $("correctionStatus").textContent = "";
     password.value = repeat.value = "";
     if (id === "backupHome") {
       if (prepared) {
@@ -128,16 +142,20 @@ export function setupBackups(safeToReplace, refresh) {
     render();
   }
 
-  async function run(message, operation) {
+  async function run(
+    message,
+    operation,
+    { report = status, scrollTop = true } = {},
+  ) {
     if (busy) return;
     busy = true;
     render();
-    status(message);
+    report(message);
     try {
       const result = await operation();
-      status(result ?? "");
+      report(result ?? "");
     } catch (error) {
-      status(
+      report(
         error instanceof TypeError || error.name === "TimeoutError"
           ? "Couldn’t complete the operation. Check your connection and try again."
           : error.message || "Couldn’t complete the operation. Try again.",
@@ -146,7 +164,7 @@ export function setupBackups(safeToReplace, refresh) {
       busy = false;
       if (!connected()) key = null;
       render();
-      dialog.scrollTop = 0;
+      if (scrollTop) dialog.scrollTop = 0;
       if (dirty && !failed) schedule();
     }
   }
@@ -181,14 +199,23 @@ export function setupBackups(safeToReplace, refresh) {
       syncCorrections(session, device, secret, safe),
     );
     nextCheck = Date.now() + 60000;
+    $("correctionStatus").textContent = "";
     if (!receipt) return "No new corrections.";
-    const detail = receiptText(receipt);
-    $("correctionReport").textContent = detail;
+    $("correctionReport").textContent = receiptText(receipt);
     window.dispatchEvent(new Event("plate-corrections"));
-    return detail;
   }
-  $("checkCorrections").onclick = () =>
-    run("Checking for corrections…", checkCorrections);
+  $("checkCorrections").onclick = () => {
+    if (!connected()) return $("connectionCode").focus();
+    if (!automatic()) return unlock("auto");
+    status("");
+    run("Checking for corrections…", checkCorrections, {
+      scrollTop: false,
+      report(text) {
+        $("correctionStatus").textContent = text;
+        $("corrections").scrollIntoView({ block: "nearest" });
+      },
+    });
+  };
 
   function schedule(delay = 2500) {
     clearTimeout(retry);
@@ -202,22 +229,26 @@ export function setupBackups(safeToReplace, refresh) {
         (dialog.open && $("backupHome").hidden)
       )
         return;
-      run("Backing up changes…", async () => {
-        if (Date.now() >= nextCheck && safeToReplace()) {
-          try {
-            await checkCorrections();
-          } catch {
-            $("correctionReport").textContent =
-              "Couldn’t check corrections. Try again.";
-            nextCheck = Date.now() + 60000;
+      run(
+        "Backing up changes…",
+        async () => {
+          if (Date.now() >= nextCheck && safeToReplace()) {
+            try {
+              await checkCorrections();
+            } catch {
+              $("correctionStatus").textContent =
+                "Couldn’t check corrections. Try again.";
+              nextCheck = Date.now() + 60000;
+            }
           }
-        }
-        if ((await revision()) === verifiedRevision) {
-          dirty = false;
-          return;
-        }
-        return upload(key, true);
-      });
+          if ((await revision()) === verifiedRevision) {
+            dirty = false;
+            return;
+          }
+          return upload(key, true);
+        },
+        { scrollTop: false },
+      );
     }, delay);
   }
   diaryChanges.addEventListener("change", () => {
@@ -240,22 +271,25 @@ export function setupBackups(safeToReplace, refresh) {
   async function resume() {
     const saved = await loadCloud();
     const settings = preferences();
-    const receipt = saved?.device ? await lastCorrection(saved.device) : null;
+    const receipt = settings.device
+      ? await lastCorrection(settings.device)
+      : null;
     $("correctionReport").textContent = receipt ? receiptText(receipt) : "";
     cloud = saved ? new Cloud(saved.code) : null;
     keyDevice = saved?.device;
     key = settings.auto && keyDevice === settings.device ? saved?.key : null;
     verifiedRevision = saved?.revision;
+    dirty = automatic() && (await revision()) !== verifiedRevision;
     render();
-    dirty = Boolean(automatic());
-    schedule(200);
   }
   window.addEventListener("storage", (event) => {
     if (event.key === storageKey)
-      resume().catch(() => {
-        failed = true;
-        render();
-      });
+      resume()
+        .then(() => schedule(200))
+        .catch(() => {
+          failed = true;
+          render();
+        });
   });
   // Serialize uploads and restores across tabs, in particular during cleanup.
   function exclusive(action) {
@@ -305,6 +339,7 @@ export function setupBackups(safeToReplace, refresh) {
       save({ device, last: Date.now(), auto });
       verifiedRevision = current.revision;
       key = auto ? secret : null;
+      if (reset) $("correctionReport").textContent = "";
       keyDevice = device;
       dirty = (await revision()) !== verifiedRevision;
       failed = false;
@@ -526,6 +561,7 @@ export function setupBackups(safeToReplace, refresh) {
       return "Diary restored. Automatic backup is off.";
     });
   render();
-  run("Checking connection…", resume);
+  // Check for corrections after run releases the busy flag, even with no local edits.
+  run("Checking connection…", resume).then(() => schedule(200));
   return () => busy || dialog.open;
 }

@@ -43,7 +43,7 @@ async (page) => {
       ...data,
       scan: code,
     });
-    await click("Import result");
+    await click("Import from clipboard");
   };
   check(
     !(await el("start").innerText()).match(
@@ -101,6 +101,7 @@ async (page) => {
     protein: 80,
     sugar: 0,
   });
+  check(await el("log").isDisabled(), "label without pack needs amount");
   await page.getByRole("textbox", { name: "Consumed g" }).fill("30");
   await click("Log meal");
   await wait("#entries button");
@@ -109,6 +110,11 @@ async (page) => {
     "two entries",
   );
   await el("entries").getByText("Test whey").click();
+  check(
+    (await page.getByRole("textbox", { name: "Consumed g" }).inputValue()) ===
+      "30",
+    "logged amount restored",
+  );
   await click("Save changes");
   await wait("#entries button");
   await click("Back");
@@ -142,6 +148,9 @@ async (page) => {
     (await el("amounts").innerText()).includes("301 kcal"),
     "reusing corrected plate",
   );
+  await page.evaluate(() => {
+    window.confirm = () => true;
+  });
   await click("Cancel");
   await el("libraryList").getByText("Test whey").click();
   await page.getByRole("textbox", { name: "Consumed g" }).fill("40");
@@ -161,7 +170,10 @@ async (page) => {
   await el("log").click();
   await wait("#entries button");
   check((await el("day").inputValue()) === "2025-12-01", "moved to Monday");
-  check((await meals().first().innerText()).includes("23:15"), "kept meal time");
+  check(
+    (await meals().first().innerText()).includes("23:15"),
+    "kept meal time",
+  );
   await el("weekView").click();
   await el("daily").filter({ hasText: "156 kcal" }).waitFor();
   await click("Previous week");
@@ -203,4 +215,4 @@ async (page) => {
   );
   check(!errors.length, JSON.stringify(errors));
   return { passed: true, errors, summary: await summary() };
-}
+};

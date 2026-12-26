@@ -1254,7 +1254,7 @@ main:has(.manualEntry:not([hidden])) header {
 .manualEntry #saveNote:empty {
   display: none;
 }
-@media (max-height: 700px) {
+@media (max-height: 760px) {
   .manualEntry #portion {
     margin: 6px 0;
     padding: 6px 10px;
@@ -1300,4 +1300,99 @@ main:has(.manualEntry:not([hidden])) header {
 .savedPortion button {
   min-width: 40px;
   font-size: 24px;
+}
+
+#shareStatus.waiting::before {
+  content: "";
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: 14px auto;
+  border-radius: 50%;
+  border: 3px solid var(--track);
+  border-top-color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #shareStatus.waiting::before {
+    animation: waitSpin 1s linear infinite;
+  }
+}
+@keyframes waitSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+#send .secondary + .secondary {
+  margin-top: 10px;
+}
+#amounts > p {
+  grid-column: 1 / -1;
+  margin: 4px 0;
+}
+#review .packSizes button {
+  flex-direction: column;
+  min-height: 56px;
+  padding-inline: 5px;
+}
+.packSizes button span {
+  font-size: 13px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+#draftBadge {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+#discardDraft {
+  font-size: 14px;
+  color: var(--error);
+}
+.manualEntry #source {
+  margin: 0;
+}
+#manualHint {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+#backupDialog .backupCard {
+  margin-bottom: 14px;
+}
+#backupDialog #corrections p {
+  margin-bottom: 8px;
+}
+#backupDialog #corrections small:empty {
+  display: none;
+}
+#backupDialog #checkCorrections {
+  border-color: var(--field-line);
+  min-height: 46px;
+}
+#backupDialog #correctionReport:not(:empty) {
+  border-top: 1px solid var(--field-line);
+  padding-top: 10px;
+}
+#manageCloud {
+  margin: 0 0 22px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+#manageCloud summary {
+  padding: 14px 0;
+}
+@media (max-height: 650px) {
+  main:has(.manualEntry:not([hidden])) {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  main:has(.manualEntry:not([hidden])) header {
+    margin-bottom: 0;
+  }
+  .manualEntry #portion .numberRow {
+    margin-top: 1px;
+  }
+  .manualEntry #logControls {
+    gap: 4px;
+  }
 }

@@ -105,7 +105,7 @@
             Food library <svg><use href="#arrow" /></svg>
           </button>
           <button id="manualAdd">
-            Manual entry <svg><use href="#arrow" /></svg>
+            <span>Manual entry<small id="draftBadge" hidden>Resume draft</small></span> <svg><use href="#arrow" /></svg>
           </button>
         </div>
       </section>
@@ -140,17 +140,16 @@
         <div class="preview">
           <img id="photo" alt="Photo to send to Scan food" />
         </div>
-        <button id="editDescription" class="secondary" hidden>
-          Edit description
-        </button>
         <div class="eyebrow" id="code"></div>
-        <h1 id="sendTitle">Send to Scan food</h1>
-        <p id="guide"></p>
+        <div id="shareStatus" aria-live="polite">
+          <h1 id="sendTitle">Share your meal</h1>
+          <p id="guide"></p>
+        </div>
         <button id="forward" class="primary">
           <svg><use href="#share" /></svg
           ><span id="shareLabel">Share photo</span>
         </button>
-        <button id="import" class="secondary">Import result</button>
+        <button id="import" class="secondary">Import from clipboard</button>
         <div id="manual" hidden>
           <label for="paste">Paste the Shortcut response</label
           ><textarea
@@ -162,10 +161,16 @@
           ></textarea
           ><button id="read" class="secondary">Review pasted result</button>
         </div>
+        <button id="editDescription" class="secondary" hidden>
+          Edit description
+        </button>
         <button class="plain reset">Start over</button>
       </section>
       <section id="review" hidden>
-        <div class="eyebrow" id="source"></div>
+        <div class="between reviewHeading">
+          <div class="eyebrow" id="source"></div>
+          <button id="discardDraft" hidden>Discard draft</button>
+        </div>
         <h1 id="foodName"></h1>
         <div id="elapsed"></div>
         <label class="row" id="nameRow"
@@ -194,6 +199,7 @@
             </button>
             <input type="time" id="mealTime" aria-label="Meal time" required />
           </div>
+          <small id="manualHint" hidden></small>
           <button id="log" class="primary">Log meal</button>
           <button id="saveFood" class="secondary">Save to library</button>
           <div id="saveNote" aria-live="polite"></div>
@@ -356,11 +362,10 @@
       <p id="backupStatus" role="status"></p>
       <section id="backupHome">
         <p>
-          Meals, saved foods, profile and daily targets are encrypted on this
-          device. Photos stay out of backups.
+          Your diary is encrypted on this device. Photos are excluded.
         </p>
         <section class="backupCard">
-          <h2>Cloudflare</h2>
+          <h2>Cloudflare backup</h2>
           <p id="cloudState"></p>
           <p id="cloudLast"></p>
           <div id="cloudLogin">
@@ -385,18 +390,23 @@
             <button class="secondary" id="cloudRestore">
               Restore from Cloudflare
             </button>
-            <button id="checkCorrections" hidden>Check for corrections</button>
-            <small id="correctionReport" role="status"></small>
             <button id="cloudAuto"></button>
-            <button id="cloudReset">Reset backup password</button>
           </div>
-          <button id="cloudDisconnect" hidden>Disconnect</button>
-          <small
-            >Keep 30 daily backups per device and password history. Automatic
-            backup remembers your key on this device and resumes when you open
-            the app. Disconnect to forget access.</small
-          >
         </section>
+        <section class="backupCard" id="corrections">
+          <h2>Corrections</h2>
+          <p id="correctionHint"></p>
+          <button class="secondary" id="checkCorrections" aria-describedby="correctionHint">Check now</button>
+          <small id="correctionStatus" role="status"></small>
+          <small id="correctionReport" role="status"></small>
+        </section>
+        <details id="manageCloud" hidden>
+          <summary>Manage connection</summary>
+          <p>Cloudflare keeps 30 daily backups per device and password history.
+             Automatic backup remembers your key on this device. Disconnect to forget access.</p>
+          <button id="cloudReset">Reset backup password</button>
+          <button id="cloudDisconnect">Disconnect</button>
+        </details>
         <h2>Backup file</h2>
         <p>
           Save an encrypted copy to Files or iCloud Drive. You can restore it
@@ -524,7 +534,7 @@
         doesn’t open, tap
         <strong>Share photo</strong> or <strong>Share description</strong>.
         For manual import, choose <strong>Scan food</strong>, then tap
-        <strong>Import result</strong>. Tap <strong>Paste</strong> if your
+        <strong>Import from clipboard</strong>. Tap <strong>Paste</strong> if your
         iPhone asks.
       </p>
       <details>

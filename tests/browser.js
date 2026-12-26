@@ -37,7 +37,10 @@ async (page) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.locator("#gallery").setInputFiles("docs/icon-512.png");
   await page.locator("#forward.primary").waitFor();
-  check(await page.evaluate(() => window.attempts === 0), "gallery must wait for tap");
+  check(
+    await page.evaluate(() => window.attempts === 0),
+    "gallery must wait for tap",
+  );
   await button("Share photo").click();
   check(await page.locator("#forward").isEnabled(), "manual retry");
   check(await page.evaluate(() => visualViewport.scale === 1), "gallery scale");
@@ -50,11 +53,11 @@ async (page) => {
   await page.locator("#import.primary").waitFor({ timeout: 2500 });
   check(
     (await page.locator("#status").isHidden()) &&
-      (await button("Share photo").isEnabled()),
+      (await button("Share again").isEnabled()),
     "dismissal without warning",
   );
-  await button("Share photo").click();
-  await page.getByText("Review the response").waitFor({ timeout: 2500 });
+  await button("Share again").click();
+  await page.getByText("Import your result").waitFor({ timeout: 2500 });
   check(
     await page.evaluate(() => window.attempts === 4),
     "single share per tap",
@@ -74,7 +77,7 @@ async (page) => {
     fat: 4,
   };
   await page.evaluate((x) => (window.mockResult = JSON.stringify(x)), data);
-  await button("Import result").click();
+  await button("Import from clipboard").click();
   check(
     (await page.getByRole("status").textContent()).includes("match"),
     "stale result",
@@ -83,14 +86,17 @@ async (page) => {
     ...data,
     scan: code,
   });
-  await button("Import result").click();
+  await button("Import from clipboard").click();
   await page.getByRole("textbox", { name: "Consumed g" }).fill("30");
   check(await page.getByText("117 kcal").isVisible(), "label kcal");
   check(
     await page.getByText("24 g", { exact: true }).isVisible(),
     "label protein",
   );
-  check((await button("Import result").count()) === 0, "second paste");
+  check((await button("Import from clipboard").count()) === 0, "second paste");
+  await page.evaluate(() => {
+    window.confirm = () => true;
+  });
   await button("New scan").click();
   await page.locator("#gallery").setInputFiles("docs/icon-512.png");
   await page.locator("#forward").click();
@@ -105,7 +111,7 @@ async (page) => {
       { name: "Veg", g: 100, kcal: 45 },
     ],
   });
-  await button("Import result").click();
+  await button("Import from clipboard").click();
   check(await page.getByText("602 kcal").isVisible(), "full plate");
   check(
     (await page.getByRole("button", { name: /^I ate/ }).count()) === 0,
@@ -129,7 +135,7 @@ async (page) => {
   await page.locator("#forward").click();
   await page.locator("#import.primary").waitFor({ timeout: 2500 });
   await page.evaluate(() => (window.mockResult = ""));
-  await button("Import result").click();
+  await button("Import from clipboard").click();
   await page.locator("#paste").waitFor();
   const paste = async (scan) =>
     page.locator("#paste").evaluate(
