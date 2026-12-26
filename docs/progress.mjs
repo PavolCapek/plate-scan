@@ -2,6 +2,8 @@ import { fields, quantity } from "./nutrition.mjs";
 import { dayTotals, saveTargets } from "./diary.mjs";
 import { recommendations } from "./targets.mjs";
 
+// EU adult food-label reference intake, separate from the free sugar limit.
+const dailySugarReference = 90;
 const $ = (id) => document.getElementById(id);
 function element(tag, text, cls) {
   const node = document.createElement(tag);
@@ -36,28 +38,23 @@ export function limitRow(card, key, values, partial, targets, weekly) {
   const amount = element("span");
   const text = grams == null ? "—" : number(grams, 1) + (known ? "" : "*");
   amount.append(element("b", text));
-  if (!sugar && limit > 0) amount.append(" / " + number(limit, 1) + " g limit");
+  if (limit > 0) amount.append(" / " + number(limit, 1) + " g limit");
   else if (grams != null) amount.append(" g");
   row.append(element("span", fields[key]), amount);
   group.append(row);
 
-  // With a profile, saturated fat always uses the same gram scale as the row.
-  const byGrams = limit > 0 && (!sugar || !weekly);
-  const fraction = byGrams
-    ? grams == null || (sugar && !known)
-      ? null
-      : grams / limit
-    : share == null
-      ? null
-      : share / 10;
+  // Keep the track visible for missing data and show known subtotals for partial logs.
+  const fraction = limit > 0
+    ? grams == null ? null : grams / limit
+    : share == null ? null : share / 10;
+  const track = element("div", null, "track limit" + (sugar ? " sugar" : ""));
+  track.setAttribute("aria-hidden", "true");
   if (fraction != null) {
-    const track = element("div", null, "track limit" + (sugar ? " sugar" : ""));
-    track.setAttribute("aria-hidden", "true");
     const fill = element("div");
-    fill.style.width = Math.min(100, fraction * (sugar ? 80 : 100)) + "%";
+    fill.style.width = Math.min(100, fraction * 100) + "%";
     track.append(fill);
-    group.append(track);
   }
+  group.append(track);
   if (weekly) {
     const detail =
       share == null
@@ -104,7 +101,7 @@ export function progressCard(rows, targets, weekly) {
       continue;
     }
     const n = values[key],
-      goal = targets[key];
+      goal = key === "sugar" ? dailySugarReference * (weekly ? 7 : 1) : targets[key];
     const energy = key === "kcal";
     const label = fields[key];
     const line = element("div", null, "between");
@@ -117,6 +114,7 @@ export function progressCard(rows, targets, weekly) {
     amount.append(element("b", value));
     if (goal != null) amount.append(" / " + number(goal, decimals));
     amount.append(energy ? " kcal" : " g");
+    if (key === "sugar") amount.append(" reference");
     if (energy) {
       line.append(amount);
       if (!weekly && n !== null && !partial.includes(key)) {
@@ -310,7 +308,7 @@ export function editProfile(record, onSaved) {
             number(targets.kcal / 80, 1) +
             " g), below 10% (" +
             number(targets.kcal / 40, 1) +
-            " g). Total sugar has no target.",
+            " g). Total sugar · " + dailySugarReference + " g EU reference.",
         ),
       );
       save.disabled = false;

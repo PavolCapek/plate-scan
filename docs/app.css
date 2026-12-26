@@ -976,18 +976,14 @@ header {
   flex-wrap: wrap;
   gap: 3px 6px;
 }
-.track.sugar::after,
 .track.sugar::before {
   content: "";
   position: absolute;
   top: -2px;
   bottom: -2px;
-  left: 80%;
+  left: 50%;
   width: 2px;
   background: var(--ink);
-}
-.track.sugar::before {
-  left: 40%;
 }
 small.limitGuide {
   display: block;

@@ -59,6 +59,7 @@ async (page) => {
   });
   await click("dayView");
   await fat.filter({ hasText: "— / 30 g limit" }).waitFor();
+  check(await page.locator("#daily .track").count() === 8, "missing nutrient tracks");
   await click("prev");
   await fat.filter({ hasText: "17.2 / 20 g limit" }).waitFor();
   const width = () =>

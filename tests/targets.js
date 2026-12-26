@@ -127,6 +127,9 @@ async (page) => {
   await fit();
   await el("saveProfile").click();
   await summary("16,834 kcal");
+  await summary("630 g reference");
+  check(await el("daily").locator(".track").count() === 8, "weekly tracks");
+  check(await el("daily").locator(".track.sugar div").count() === 1, "partial free sugar");
   check(await el("weekly").isVisible(), "lost Week");
   check((await el("daysLogged").innerText()) === "4 days logged", "coverage");
   check((await page.locator("#weekChart button").count()) === 7, "seven days");
@@ -139,6 +142,10 @@ async (page) => {
   );
   await page.locator("#weekChart button").nth(3).click();
   await summary("860 left");
+  await summary("90 g reference");
+  check(await el("daily").locator(".track").count() === 8, "daily tracks");
+  const width = await el("daily").locator(".track.sugar div").evaluate(n => parseFloat(n.style.width));
+  check(Math.abs(width - 100 * 12 / 60.1) < 0.01, "free sugar scale");
   await summary("5% ideal · 30.1 g / 10% limit · 60.1 g");
   check(
     (await page.locator(".track.sugar div").count()) === 1,
@@ -180,7 +187,7 @@ async (page) => {
   await summary("8,545 / 17,903 kcal");
   await summary("85 / 198.9 g limit");
   await summary("9% of logged calories");
-  await summary("12* g");
+  await summary("12* / 447.6 g limit");
   await summary("Share unavailable");
   await page.setViewportSize({ width: 320, height: 680 });
   await fit();
