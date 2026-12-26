@@ -385,6 +385,8 @@
             <button class="secondary" id="cloudRestore">
               Restore from Cloudflare
             </button>
+            <button id="checkCorrections" hidden>Check for corrections</button>
+            <small id="correctionReport" role="status"></small>
             <button id="cloudAuto"></button>
             <button id="cloudReset">Reset backup password</button>
           </div>
@@ -459,12 +461,10 @@
           autofocus
           rows="4"
           placeholder="150 g cooked rice, grilled chicken and broccoli"
-          required
         ></textarea>
-        <p>
-          Choose Scan food in Share. For text, install the latest Shortcut from
-          Setup.
-        </p>
+        <div id="mealReferences"></div>
+        <select id="mealLibrary" aria-label="Add from food library" hidden></select>
+        <p id="descriptionHint">Choose Scan food in Share.</p>
         <button class="primary" id="submitDescription" disabled>
           Share description
         </button>

@@ -4,6 +4,7 @@ import { recommendations } from "./targets.mjs";
 
 const encode = new TextEncoder();
 const header = encode.encode("PlateScan:1\n");
+const correctionHeader = encode.encode("PlateScan:corrections:1\n");
 export const maxBytes = 32 * 1024 * 1024;
 
 function check(condition) {
@@ -41,10 +42,14 @@ function food(row) {
     check(
       Array.isArray(row.items) &&
         row.items.length > 0 &&
-        row.items.length <= 10,
+        row.items.length <= 20,
     );
     for (const item of row.items) {
-      shape(item, ["name", "g", "values"]);
+      shape(item, ["name", "g", "values", "unit"]);
+      check(
+        item.unit === undefined ||
+          ["g", "ml", "serving", "bar", "scoop"].includes(item.unit),
+      );
       check(name(item.name) && positive(item.g));
       nutrients(item.values);
     }
@@ -177,6 +182,15 @@ export async function encryptBackup(data, key) {
   if (!data.meals.length && !data.foods.length && !data.targets)
     throw Error("There’s nothing to back up yet.");
   validate(data);
+  return seal(data, key, header);
+}
+
+export const encryptCorrections = (data, key) =>
+  seal(data, key, correctionHeader);
+export const decryptCorrections = async (bytes, key) =>
+  (await openPayload(bytes, key, correctionHeader)).data;
+
+async function seal(data, key, header) {
   const bytes = encode.encode(JSON.stringify({ created: Date.now(), data }));
   const start = header.length + 28;
   if (bytes.length + start + 16 > maxBytes)
@@ -196,7 +210,7 @@ export async function encryptBackup(data, key) {
   return output;
 }
 
-export async function decryptBackup(bytes, key) {
+async function openPayload(bytes, key, header) {
   const start = header.length + 28;
   check(
     bytes.length > start + 16 &&
@@ -221,6 +235,11 @@ export async function decryptBackup(bytes, key) {
     Number.isFinite(result?.created) &&
       Number.isFinite(new Date(result.created).getTime()),
   );
+  return result;
+}
+
+export async function decryptBackup(bytes, key) {
+  const result = await openPayload(bytes, key, header);
   validate(result.data);
   return result;
 }

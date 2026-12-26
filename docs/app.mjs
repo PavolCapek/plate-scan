@@ -21,7 +21,12 @@ import { waitForResult } from "./results.mjs";
 import { setupBackups } from "./backup-ui.mjs";
 import { setupUpdates } from "./updates.mjs";
 import { targetsFor, weekDates } from "./targets.mjs";
-import { editProfile, limitRow, progressCard, renderWeek } from "./progress.mjs";
+import {
+  editProfile,
+  limitRow,
+  progressCard,
+  renderWeek,
+} from "./progress.mjs";
 
 // WebKit can allow pinch gestures despite the viewport scale limits.
 document.addEventListener("gesturestart", (event) => event.preventDefault(), {
@@ -310,22 +315,105 @@ $("choose").onclick = () => $("gallery").click();
 $("capture").onchange = $("gallery").onchange = picked;
 
 const description = $("description");
+const picker = $("mealLibrary");
+let references = [];
+function updateDescription() {
+  const hasText = Boolean(description.value.trim());
+  $("submitDescription").disabled =
+    (!hasText && !references.length) ||
+    references.some((r) => !(quantity(r.amount) > 0));
+  $("submitDescription").textContent =
+    hasText || !references.length ? "Share description" : "Review meal";
+  $("descriptionHint").textContent = references.length
+    ? "Saved portions are included. Describe only additional foods."
+    : "Choose Scan food in Share.";
+  picker.disabled = references.length >= 10;
+}
+function renderReferences() {
+  const list = $("mealReferences");
+  list.replaceChildren();
+  for (const ref of references) {
+    const row = make("div", null, "between savedPortion");
+    const amount = make("input");
+    amount.value = ref.amount;
+    amount.inputMode = "decimal";
+    amount.setAttribute("aria-label", ref.food.name + " " + ref.food.unit);
+    selectNumberOnTap(amount);
+    amount.oninput = () => {
+      ref.amount = amount.value;
+      updateDescription();
+    };
+    const remove = make("button", "×");
+    remove.type = "button";
+    remove.setAttribute("aria-label", "Remove " + ref.food.name);
+    remove.onclick = () => {
+      references = references.filter((item) => item !== ref);
+      renderReferences();
+    };
+    row.append(
+      make("span", ref.food.name),
+      amount,
+      make("span", ref.food.unit),
+      remove,
+    );
+    list.append(row);
+  }
+  updateDescription();
+}
 $("describe").onclick = $("editDescription").onclick = () => {
   description.value = pending?.description || "";
-  $("submitDescription").disabled = !description.value.trim();
+  references = structuredClone(pending?.references ?? []);
+  renderReferences();
+  picker.hidden = true;
   $("mealDialog").showModal();
+  listFoods()
+    .then((foods) => {
+      picker.replaceChildren(new Option("+ Add from food library", ""));
+      for (const { food } of foods)
+        picker.add(new Option(food.name, food.name));
+      picker.hidden = !foods.length;
+      picker.onchange = () => {
+        const food = foods[picker.selectedIndex - 1]?.food;
+        if (!food || references.length >= 10) return;
+        picker.selectedIndex = 0;
+        references.push({ food, amount: pretty(food.usual ?? food.basis) });
+        renderReferences();
+      };
+    })
+    .catch(() => {
+      $("descriptionHint").textContent = "Couldn’t load the food library.";
+    });
 };
-description.oninput = () => {
-  $("submitDescription").disabled = !description.value.trim();
-};
+description.oninput = updateDescription;
 $("cancelDescription").onclick = () => $("mealDialog").close();
+function includeSaved(plate, refs) {
+  if (!refs?.length) return plate;
+  const items = refs.map(({ food, amount }) => ({
+    name: food.name,
+    g: quantity(amount),
+    unit: food.unit,
+    values: portionTotals(food, [amount], 1),
+  }));
+  return {
+    ...plate,
+    name: [...items.map((r) => r.name), plate.name]
+      .filter(Boolean)
+      .join(" + ")
+      .slice(0, 100),
+    items: [...items, ...plate.items],
+  };
+}
 $("mealForm").onsubmit = (event) => {
   event.preventDefault();
+  if ($("submitDescription").disabled) return;
   const text = description.value.trim();
-  if (!text) return;
   $("mealDialog").close();
   clearScan();
-  readyToShare({ id: scanId(), description: text }, Date.now());
+  if (!text) {
+    review(includeSaved({ kind: "plate", items: [] }, references));
+    return;
+  }
+  readyToShare({ id: scanId(), description: text, references }, Date.now());
 };
 
 function readyToShare(prepared, started) {
@@ -409,7 +497,9 @@ function receive(text, scan) {
     const data = parseScan(text, scan.id);
     if (scan.description && data.kind !== "plate")
       throw Error("Expected a meal estimate. Share the description again.");
-    review(data, { seconds: Math.round((Date.now() - scan.started) / 1000) });
+    review(includeSaved(data, scan.references), {
+      seconds: Math.round((Date.now() - scan.started) / 1000),
+    });
   } catch (error) {
     message(error.message);
   }
@@ -577,20 +667,26 @@ const mealDay = $("mealDay");
 function displayMealDay() {
   const day = mealDay.value;
   const now = today();
-  $("mealDayText").textContent =
-    !day ? "Pick date" :
-    day === now ? "Today" :
-    day === shiftDay(now, -1) ? "Yesterday" :
-    new Date(day + "T12:00").toLocaleDateString("en-GB", {
-      day: "numeric", month: "short",
-      year: day.slice(0, 4) === now.slice(0, 4) ? undefined : "numeric",
-    });
+  $("mealDayText").textContent = !day
+    ? "Pick date"
+    : day === now
+      ? "Today"
+      : day === shiftDay(now, -1)
+        ? "Yesterday"
+        : new Date(day + "T12:00").toLocaleDateString("en-GB", {
+            day: "numeric",
+            month: "short",
+            year: day.slice(0, 4) === now.slice(0, 4) ? undefined : "numeric",
+          });
   $("mealPrev").disabled = day === mealDay.min;
   $("mealNext").disabled = day === mealDay.max;
 }
 mealDay.oninput = displayMealDay;
 mealDay.onclick = () => mealDay.showPicker?.();
-for (const [id, delta] of [["mealPrev", -1], ["mealNext", 1]]) {
+for (const [id, delta] of [
+  ["mealPrev", -1],
+  ["mealNext", 1],
+]) {
   $(id).onclick = () => {
     mealDay.value = shiftDay(mealDay.value || today(), delta);
     displayMealDay();
@@ -620,6 +716,7 @@ function review(
   const portion = $("portion"),
     summary = $("amounts");
   const rows = plate ? food.items : [food];
+  const mixedUnits = plate && rows.some((r) => r.unit && r.unit !== "g");
   // Older plates stored the pictured weights and a separate eaten fraction.
   // Edit and save the consumed grams, applying that fraction just once.
   const weights = entry
@@ -696,7 +793,13 @@ function review(
     );
   if (plate)
     portion.append(
-      make("span", "Edit each food or adjust the total weight.", "note"),
+      make(
+        "span",
+        mixedUnits
+          ? "Edit the amount of each food."
+          : "Edit each food or adjust the total weight.",
+        "note",
+      ),
     );
 
   const usual = editor
@@ -777,7 +880,7 @@ function review(
     for (const [i, row] of rows.entries()) {
       const control = numberRow(
         packaged ? "Consumed" : row.name,
-        food.unit ?? "g",
+        row.unit ?? food.unit ?? "g",
         weights[i],
         (v) => {
           weights[i] = v;
@@ -822,7 +925,7 @@ function review(
       );
     portion.append(group);
   }
-  if (plate) {
+  if (plate && !mixedUnits) {
     const line = make("div", null, "between weightLine");
     const change = make("button", "Adjust total");
     const form = make("div", null, "weighed");
@@ -889,7 +992,7 @@ function review(
           "summary",
           packaged
             ? "Values per " + amountText(food.basis, food.unit)
-            : row.name + " · values per " + row.g + " g",
+            : row.name + " · values per " + amountText(row.g, row.unit ?? "g"),
         ),
       );
       editors.push(box);
@@ -1008,7 +1111,10 @@ function review(
       (!entry || !confirm("Delete this entry from your history?"))
     )
       return;
-    if (!deleting && (!mealDay.reportValidity() || !$("mealTime").reportValidity()))
+    if (
+      !deleting &&
+      (!mealDay.reportValidity() || !$("mealTime").reportValidity())
+    )
       return;
     const date = mealDay.value + "T" + $("mealTime").value;
     const record = {
@@ -1072,6 +1178,10 @@ function calorieText(rows) {
 function serving(entry) {
   const { food, weights, share } = entry;
   if (food.kind === "manual" && !food.unit) return "Manual entry";
+  if (food.kind === "plate" && food.items.some((r) => r.unit && r.unit !== "g"))
+    return food.items
+      .map((row, i) => amountText(weights[i] * share, row.unit ?? "g"))
+      .join(" + ");
   const total = eaten(food, weights, share).reduce((a, b) => a + b, 0);
   return amountText(total, food.unit ?? "g");
 }
@@ -1266,5 +1376,9 @@ const safeToReplace = () =>
   screen !== "viewfinder" &&
   screen !== "send" &&
   screen !== "review";
+window.addEventListener("plate-corrections", () => {
+  refreshToday();
+  if (screen === "history") openDay($("day").value, !$("weekly").hidden);
+});
 const backupBusy = setupBackups(safeToReplace, reset);
 setupUpdates(() => safeToReplace() && !backupBusy());

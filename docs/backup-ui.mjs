@@ -1,5 +1,6 @@
 import {
   diaryChanges,
+  lastCorrection,
   loadCloud,
   saveCloud,
   snapshot,
@@ -13,6 +14,7 @@ import {
   maxBytes,
   passwordKey,
 } from "./backup.mjs";
+import { syncCorrections, isCorrection } from "./corrections.mjs";
 import { Cloud } from "./cloud.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -91,6 +93,7 @@ export function setupBackups(safeToReplace, refresh) {
     $("cloudLast").textContent = settings.last
       ? "Last verified on this device · " + time(settings.last)
       : "No verified backup on this device yet.";
+    $("checkCorrections").hidden = !auto;
     $("cloudActions").hidden = !active;
     $("cloudLogin").hidden = active;
     $("cloudDisconnect").hidden = !active;
@@ -148,6 +151,40 @@ export function setupBackups(safeToReplace, refresh) {
     }
   }
 
+  const receiptText = ({ applied, skipped, created }) =>
+    applied +
+    (applied === 1 ? " meal updated" : " meals updated") +
+    " · " +
+    skipped +
+    " skipped · " +
+    time(created);
+  let nextCheck = 0;
+  async function checkCorrections() {
+    const session = cloud,
+      device = keyDevice,
+      secret = key;
+    const safe = () =>
+      automatic() &&
+      cloud === session &&
+      key === secret &&
+      device === keyDevice &&
+      safeToReplace() &&
+      !document.hidden;
+    if (!safe())
+      return "Finish your current edit and enable automatic backup first.";
+    const receipt = await exclusive(() =>
+      syncCorrections(session, device, secret, safe),
+    );
+    nextCheck = Date.now() + 60000;
+    if (!receipt) return "No new corrections.";
+    const detail = receiptText(receipt);
+    $("correctionReport").textContent = detail;
+    window.dispatchEvent(new Event("plate-corrections"));
+    return detail;
+  }
+  $("checkCorrections").onclick = () =>
+    run("Checking for corrections…", checkCorrections);
+
   function schedule(delay = 2500) {
     clearTimeout(retry);
     if (!automatic() || busy || !navigator.onLine || document.hidden) return;
@@ -161,6 +198,15 @@ export function setupBackups(safeToReplace, refresh) {
       )
         return;
       run("Backing up changes…", async () => {
+        if (Date.now() >= nextCheck && safeToReplace()) {
+          try {
+            await checkCorrections();
+          } catch {
+            $("correctionReport").textContent =
+              "Couldn’t check corrections. Try again.";
+            nextCheck = Date.now() + 60000;
+          }
+        }
         if ((await revision()) === verifiedRevision) {
           dirty = false;
           return;
@@ -174,6 +220,9 @@ export function setupBackups(safeToReplace, refresh) {
     render();
     schedule();
   });
+  setInterval(() => {
+    if (Date.now() >= nextCheck && safeToReplace() && !dirty) schedule(100);
+  }, 60000);
   for (const event of ["online", "pageshow", "focus"])
     window.addEventListener(event, () => {
       render();
@@ -186,6 +235,8 @@ export function setupBackups(safeToReplace, refresh) {
   async function resume() {
     const saved = await loadCloud();
     const settings = preferences();
+    const receipt = saved?.device ? await lastCorrection(saved.device) : null;
+    $("correctionReport").textContent = receipt ? receiptText(receipt) : "";
     cloud = saved ? new Cloud(saved.code) : null;
     keyDevice = saved?.device;
     key = settings.auto && keyDevice === settings.device ? saved?.key : null;
@@ -373,7 +424,9 @@ export function setupBackups(safeToReplace, refresh) {
   };
   $("cloudRestore").onclick = () =>
     run("Finding backups…", async () => {
-      const files = (await cloud.list()).filter((f) => !f.pending);
+      const files = (await cloud.list()).filter(
+        (f) => !f.pending && !isCorrection(f),
+      );
       if (!files.length) return "No Plate Scan backups found in this account.";
       const list = $("backupList");
       list.replaceChildren(

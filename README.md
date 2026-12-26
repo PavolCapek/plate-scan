@@ -12,7 +12,20 @@ The private Shortcut posts the model response over HTTPS to a separate Worker. T
 
 Deploy worker/results.mjs as plate-scan-results with its own D1 database plate-scan-results bound as DB, initialized from worker/results.sql. Set a once-per-minute cron. For each role (read, write), derive the key as lowercase SHA-256 hex of the UTF-8 string `plate-scan/results/<role>/<connection code>`. Set READ_HASH and WRITE_HASH to the SHA-256 hex of each corresponding key string. Rotate both when changing the connection code. On macOS, `python3 tools/shortcut.py --automatic` signs the personal Shortcut in ~/.plate-scan with write access only. Keep it private. Running without the flag generates the public clipboard version.
 
+## Requested corrections
+
+With automatic backup enabled, Plate Scan checks for encrypted corrections on launch and periodically while open. Use **Setup → Backup & restore → Check for corrections** to check immediately. Only unchanged meals matching the source backup are updated. The app keeps newer edits, deleted entries stay deleted, and the library and targets are untouched. The next automatic backup records the result.
+
+For an explicitly requested recalculation on the setup Mac, use `node tools/corrections.mjs` with these commands. The tool reads the backup password from macOS Keychain (service Plate Scan backup, account PlateScan). Keep all working files private and outside Git. Set PLATE_DEVICE to the intended backup series if there are several.
+
+1. `pull SOURCE` downloads and verifies the latest encrypted copy. Keep it for recovery.
+2. `inspect SOURCE` emits private meal records. `edit SOURCE REVISED` takes a JSON array on stdin with meal id, zero-based ingredient index and a values object of corrected nutrients at the original reference portion. It recomputes totals and writes an encrypted file.
+3. `check SOURCE REVISED` tests matching and encryption without uploading. Only on a request to apply changes, `publish SOURCE REVISED` sends the verified changes through a separate Cloudflare series. Check a subsequent device backup before claiming the phone applied them.
+
 ## Describe a meal
+
+Choose **Add from food library** for any saved items and adjust their quantities. Type only the other foods. The app adds saved values locally after import, or opens review directly if no description is needed. Meals with mixed units save to the library as one serving.
+
 
 For manual import, replace the older image-only **Scan food** Shortcut using **Setup → Download Scan food**. Tap **Describe meal** below **Choose from photos**. Enter the foods and any known amounts, then tap **Share description → Scan food**. The prompt asks ChatGPT to use stated amounts and estimate missing portions. Tap **Import result**, check the weights and nutrition, then **Log meal**.
 

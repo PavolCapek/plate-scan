@@ -59,10 +59,14 @@ export const foodKey = (name) => name.trim().replace(/\s+/g, " ").toLowerCase();
 export function libraryFood({ food, weights, share }) {
   const plate = food.kind === "plate";
   const name = food.name.trim();
-  const basis = plate
-    ? eaten(food, weights, share).reduce((a, b) => a + b, 0)
-    : quantity(food.basis);
-  const unit = food.unit ?? (plate ? "g" : "serving");
+  const mixed =
+    plate && food.items.some((item) => item.unit && item.unit !== "g");
+  const basis = mixed
+    ? 1
+    : plate
+      ? eaten(food, weights, share).reduce((a, b) => a + b, 0)
+      : quantity(food.basis);
+  const unit = food.unit ?? (plate && !mixed ? "g" : "serving");
   const values = plate
     ? portionTotals(food, weights, share)
     : { ...food.values };
@@ -240,3 +244,29 @@ export const saveCloud = (value) =>
   transact(["meta"], "readwrite", (store) =>
     value ? store.put(value, "cloud") : store.delete("cloud"),
   );
+
+export const lastCorrection = (device) =>
+  transact(["meta"], "readonly", (meta) => meta.get("correction:" + device));
+
+// Commit the receipt with the matching rows. Never clear or repopulate the diary.
+export async function applyMeals(device, receipt, expected, updates) {
+  await transact(["meals", "meta"], "readwrite", (meals, meta) => {
+    const stamp = meta.get("revision");
+    const connection = meta.get("cloud");
+    const previous = meta.get("correction:" + device);
+    previous.onsuccess = () => {
+      if (
+        stamp.result !== expected ||
+        connection.result?.device !== device ||
+        !connection.result.key ||
+        previous.result?.created >= receipt.created
+      )
+        return meals.transaction.abort();
+      for (const meal of updates) meals.put(meal);
+      if (updates.length) meta.put(crypto.randomUUID(), "revision");
+      meta.put(receipt, "correction:" + device);
+    };
+    return previous;
+  });
+  if (updates.length) diaryChanges.dispatchEvent(new Event("change"));
+}
