@@ -10,6 +10,7 @@ async (page) => {
     Object.defineProperty(navigator, "canShare", { value: () => true });
     Object.defineProperty(navigator, "share", {
       value: async () => {
+        if (window.mode === "pending") return new Promise(resolve => window.finishShare = resolve);
         throw new DOMException("Dismissed", "AbortError");
       },
     });
@@ -61,6 +62,13 @@ async (page) => {
     window.mode = "online";
     window.dispatchEvent(new Event("online"));
   });
+  await page.waitForSelector("#review");
+  await page.click("#discard");
+  await page.evaluate(() => (window.mode = "pending"));
+  await page.locator("#gallery").setInputFiles("docs/icon-512.png");
+  await page.click("#forward");
+  await page.waitForSelector("#review");
+  await page.evaluate(() => window.finishShare());
   await page.waitForSelector("#review");
   if (await page.evaluate(() => window.reads || window.invalid.length))
     throw Error("Clipboard access or wrong request");

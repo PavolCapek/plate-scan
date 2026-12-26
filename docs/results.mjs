@@ -23,6 +23,7 @@ export function waitForResult(scan, status, receive) {
     clearTimeout(timer);
     request?.abort();
     document.removeEventListener("visibilitychange", poll);
+    window.removeEventListener("focus", poll);
     window.removeEventListener("online", poll);
     window.removeEventListener("pageshow", poll);
   }
@@ -86,6 +87,7 @@ export function waitForResult(scan, status, receive) {
     }
   }
   document.addEventListener("visibilitychange", poll);
+  window.addEventListener("focus", poll);
   window.addEventListener("online", poll);
   window.addEventListener("pageshow", poll);
   poll();

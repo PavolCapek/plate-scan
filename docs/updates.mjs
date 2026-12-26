@@ -1,4 +1,4 @@
-export const version = "2.9.3";
+export const version = "2.9.4";
 
 export function setupUpdates(canReload) {
   const byId = (id) => document.getElementById(id);

@@ -428,6 +428,7 @@ function readyToShare(prepared, started, openShare = true) {
     $("photo").src = URL.createObjectURL(pending.file);
   }
   $("code").textContent = "Scan " + pending.id;
+  $("forward").disabled = false;
   $("sendTitle").textContent = "Send to Scan food";
   $("guide").textContent = photo
     ? "Tap Share photo and choose Scan food to send this photo to ChatGPT."
@@ -447,6 +448,7 @@ async function shareScan(automatic) {
     : { text: `SCAN ${scan.id}\n${scan.description}` };
   message();
   scan.stopWaiting?.();
+  scan.stopWaiting = null;
   scan.sharing = true;
   $("forward").disabled = true;
   try {
@@ -459,9 +461,13 @@ async function shareScan(automatic) {
       );
       return;
     }
-    await navigator.share(payload);
+    // iOS may return to the app before the native share promise settles.
+    const sharing = navigator.share(payload);
+    watchScan(scan);
+    await sharing;
   } catch (error) {
     if (pending !== scan) return;
+    if (error.name !== "AbortError") scan.stopWaiting?.();
     // A native picker can outlast the tap Safari needs to open the sheet.
     if (automatic && error.name === "NotAllowedError") return;
     // iOS can report AbortError even after Scan food has copied its reply.
@@ -475,11 +481,13 @@ async function shareScan(automatic) {
   }
   if (pending !== scan) return;
   $("sendTitle").textContent = "Review the response";
-  $("guide").textContent =
-    "When Scan food finishes, tap Import result. If your iPhone shows Paste, tap it to confirm.";
+  if (!scan.stopWaiting) watchScan(scan);
   $("forward").className = "secondary";
   $("import").className = "primary";
   $("send").insertBefore($("import"), $("forward"));
+}
+function watchScan(scan) {
+  $("guide").textContent = "Waiting for Scan food…";
   scan.stopWaiting = waitForResult(
     scan,
     (text) => {
