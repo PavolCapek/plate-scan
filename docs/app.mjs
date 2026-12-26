@@ -290,13 +290,19 @@ async function picked(event) {
   $("photoNote").disabled = true;
   const task = (pending = {});
   message("Preparing your photo…");
-  const image = new Image();
-  image.src = URL.createObjectURL(file);
+  let bitmap, url;
   try {
-    await image.decode();
+    // Decode directly from the selected file while the tap is still recent.
+    if (event.target === $("gallery") && window.createImageBitmap)
+      bitmap = await createImageBitmap(file).catch(() => null);
+    const image = bitmap || new Image();
+    if (!bitmap) {
+      image.src = url = URL.createObjectURL(file);
+      await image.decode();
+    }
     if (pending !== task || screen !== "start") return;
     readyToShare(
-      prepare(image, image.naturalWidth, image.naturalHeight),
+      prepare(image, image.width, image.height),
       started,
     );
   } catch {
@@ -306,13 +312,16 @@ async function picked(event) {
       );
   } finally {
     $("photoNote").disabled = false;
-    URL.revokeObjectURL(image.src);
+    bitmap?.close();
+    if (url) URL.revokeObjectURL(url);
     if (pending === task) pending = null;
     $("describe").disabled = $("choose").disabled = $("take").disabled = false;
   }
 }
 $("choose").onclick = () => $("gallery").click();
-$("capture").onchange = $("gallery").onchange = picked;
+// picked clears the input immediately, so change cannot share it twice.
+$("gallery").oninput = $("gallery").onchange = picked;
+$("capture").onchange = picked;
 
 const description = $("description");
 const picker = $("mealLibrary");
@@ -435,12 +444,14 @@ function readyToShare(prepared, started) {
   $("import").className = "secondary";
   $("send").insertBefore($("forward"), $("import"));
   show("send");
-  shareScan(photo);
+  if (photo && document.hidden) pending.shareOnReturn = true;
+  else shareScan(photo);
 }
 $("forward").onclick = () => shareScan(false);
 async function shareScan(automatic) {
   const scan = pending;
   if (!scan || scan.sharing) return;
+  scan.shareOnReturn = false;
   const payload = scan.file
     ? { files: [scan.file] }
     : { text: `SCAN ${scan.id}\n${scan.description}` };
@@ -1364,6 +1375,7 @@ async function openLibrary(query = "") {
 refreshToday();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
+  if (screen === "send" && pending?.shareOnReturn) shareScan(true);
   if (screen === "start") refreshToday();
   if (screen === "review") displayMealDay();
   if (screen === "history" && !$("profileDialog").open)

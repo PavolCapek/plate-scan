@@ -122,6 +122,21 @@ async (page) => {
   check((await height()) > 512 + 42 + 33, "gallery note did not wrap");
   await click("Start over");
   check(!(await note.inputValue()), "gallery note leaked");
+  check(await page.evaluate(() => window.shares.length === 4), "one gallery share");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    window.createImageBitmap = undefined;
+  });
+  await page.locator("#gallery").setInputFiles("docs/icon-512.png");
+  await page.locator("#forward.primary").waitFor();
+  check(await page.evaluate(() => window.shares.length === 4), "shared while hidden");
+  await page.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event("visibilitychange"));
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.locator("#import.primary").waitFor();
+  check(await page.evaluate(() => window.shares.length === 5), "share once on return");
   check(!errors.length, JSON.stringify(errors));
   return { passed: true, shares, size, errors };
 }
