@@ -78,7 +78,7 @@ test("invalid input cannot scale a portion", () => {
   assert.equal(quantity(" 2,5 "), 2.5);
 });
 
-test("free sugar is optional, scales separately and cannot exceed total", () => {
+test("free sugar scales separately and conflicting imports survive for review", () => {
   const values = (extra) =>
     totals(
       parseScan(JSON.stringify({ ...label, sugar: 8, ...extra }), scan),
@@ -87,6 +87,6 @@ test("free sugar is optional, scales separately and cannot exceed total", () => 
   assert.equal(values({}).freeSugar, null);
   assert.equal(values({ freeSugar: 0 }).freeSugar, 0);
   assert.equal(values({ freeSugar: 6 }).freeSugar, 3);
-  assert.equal(values({ freeSugar: 9 }).freeSugar, null);
+  assert.equal(values({ freeSugar: 9 }).freeSugar, 4.5);
   assert.equal(values({ freeSugar: 6 }).sugar, 4);
 });

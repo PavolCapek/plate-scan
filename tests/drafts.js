@@ -4,6 +4,9 @@ async (page) => {
   const el = (id) => page.locator("#" + id);
   const click = (id) => el(id).click();
   const field = (name) => page.getByRole("textbox", { name, exact: true });
+  const autosaved = () => page.evaluate(() =>
+    JSON.parse(sessionStorage.getItem("plate-scan-manual-draft")),
+  );
   const check = (v, m) => {
     if (!v) throw Error(m);
   };
@@ -19,14 +22,24 @@ async (page) => {
   check(await el("draftBadge").isHidden(), "empty draft retained");
   await click("manualAdd");
   await el("entryName").fill("Lunch");
+  check((await autosaved()).name === "Lunch", "name not saved while typing");
   await page.getByLabel("Reference unit").selectOption("ml");
   await field("Nutrition per").fill("250");
+  await field("Calories kcal").fill("430");
+  check((await autosaved()).fields.kcal === "430", "calories not autosaved");
+  await page.getByRole("button", { name: "Revert Calories" }).click();
+  check((await autosaved()).fields.kcal === "", "undo not autosaved");
   await field("Calories kcal").fill("430");
   await field("Saturated fat g").fill("4,2");
   await field("Free sugar (est.) g").fill("0");
   await el("mealTime").fill("11:32");
+  check((await autosaved()).time === "11:32", "time not autosaved");
   await click("mealPrev");
   const day = await el("mealDay").inputValue();
+  check((await autosaved()).day === day, "date change not autosaved");
+  await page.reload();
+  await click("manualAdd");
+  check((await field("Saturated fat g").inputValue()) === "4,2", "interrupted draft");
   await click("back");
   await el("draftBadge").waitFor();
   await page.reload();

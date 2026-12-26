@@ -519,6 +519,25 @@ header {
 #logControls {
   margin: 18px 0;
 }
+#nutritionChecks {
+  background: var(--warning);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#nutritionChecks div + div {
+  border-top: 1px solid var(--field-line);
+  padding-top: 6px;
+}
+#nutritionChecks button {
+  display: inline-flex;
+  font-size: inherit;
+  min-height: 44px;
+  padding: 0 8px;
+  text-decoration: underline;
+}
 #timeRow {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px 36%;
@@ -919,6 +938,10 @@ header {
 #chartKey {
   white-space: pre-wrap;
 }
+#weekGuide {
+  margin-top: 10px;
+}
+#weekGuide,
 #chartKey,
 .progressCard small,
 #profileForm small {
@@ -989,6 +1012,10 @@ small.limitGuide {
   display: block;
   margin: 4px 0 0;
   color: var(--muted);
+}
+.progressCard .limitExcess {
+  color: var(--error);
+  font-weight: 600;
 }
 .progressCard > small {
   margin-top: 8px;

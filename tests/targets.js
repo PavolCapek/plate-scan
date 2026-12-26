@@ -131,7 +131,9 @@ async (page) => {
   check(await el("daily").locator(".track").count() === 8, "weekly tracks");
   check(await el("daily").locator(".track.sugar div").count() === 1, "partial free sugar");
   check(await el("weekly").isVisible(), "lost Week");
-  check((await el("daysLogged").innerText()) === "4 days logged", "coverage");
+  check((await el("daysLogged").innerText()) === "4 of 7 days logged", "coverage");
+  await el("weekGuide").filter({ hasText: "full-week targets" }).waitFor();
+  await el("weekGuide").filter({ hasText: "only logged calories" }).waitFor();
   check((await page.locator("#weekChart button").count()) === 7, "seven days");
   check(
     await page
@@ -174,10 +176,7 @@ async (page) => {
   await el("prev").click();
   await summary("335 over");
   await summary("31 / 26.7 g limit");
-  check(
-    !(await el("daily").innerText()).includes("Over limit"),
-    "daily warning",
-  );
+  await summary("4.3 g over daily limit");
   await page.locator("#entries button").first().click();
   await page.getByRole("textbox", { name: "Calories kcal" }).fill("2500");
   await el("log").click();
@@ -186,6 +185,7 @@ async (page) => {
   await el("weekView").click();
   await summary("8,545 / 17,903 kcal");
   await summary("85 / 198.9 g limit");
+  check(!(await el("daily").locator(".limitExcess").count()), "weekly limit");
   await summary("9% of logged calories");
   await summary("12* / 447.6 g limit");
   await summary("Share unavailable");

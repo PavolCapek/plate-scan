@@ -1,4 +1,10 @@
-import { keys, totals, quantity } from "./nutrition.mjs";
+import {
+  keys,
+  totals,
+  quantity,
+  nutrientSummary,
+  portionSummary,
+} from "./nutrition.mjs";
 
 // A local wall-clock value preserves the meal's calendar day even after travel.
 export function localTime(now = new Date()) {
@@ -35,21 +41,23 @@ export function rescale(weights, target) {
   return grams.map((n) => (n * goal) / sum);
 }
 export function portionTotals(food, weights, share) {
-  const values = totals(food, eaten(food, weights, share));
-  if (keys.some((key) => values[key] != null && !Number.isFinite(values[key])))
-    throw Error("Check the amounts and nutrient values.");
-  return values;
+  return totals(food, eaten(food, weights, share));
+}
+
+export function mealSummary({ food, weights, share, values }) {
+  // Keep recorded totals authoritative. Recover missing plate subtotals
+  // from the original ingredients without rewriting historical records.
+  if (food?.kind !== "plate" || keys.every((k) => values[k] != null))
+    return { values, partial: [] };
+  const plate = portionSummary(food, eaten(food, weights, share));
+  for (const key of keys)
+    if (values[key] != null) plate.values[key] = values[key];
+  plate.partial = plate.partial.filter((key) => values[key] == null);
+  return plate;
 }
 
 export function dayTotals(entries) {
-  const values = {};
-  const partial = [];
-  for (const key of keys) {
-    const known = entries.map((e) => e.values[key]).filter(Number.isFinite);
-    values[key] = known.length ? known.reduce((a, b) => a + b, 0) : null;
-    if (known.length && known.length < entries.length) partial.push(key);
-  }
-  return { values, partial };
+  return nutrientSummary(entries.map(mealSummary));
 }
 
 export const foodKey = (name) => name.trim().replace(/\s+/g, " ").toLowerCase();

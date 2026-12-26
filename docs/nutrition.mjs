@@ -34,8 +34,6 @@ function nutrients(row) {
       throw Error("A nutrient value is unreadable. Please retry the scan.");
     values[key] = n;
   }
-  if (values.sugar != null && values.freeSugar > values.sugar)
-    values.freeSugar = null;
   if (values.kcal == null)
     throw Error("Calories are missing. Try sharing again.");
   return values;
@@ -94,19 +92,48 @@ export function parseScan(text, id) {
   }
   throw Error("Couldn’t read this scan. Share the meal again.");
 }
-export function totals(food, amounts) {
+// A subtotal can be useful on screen, but must never become a complete
+// nutrient in a saved food, correction or backup.
+export function nutrientSummary(rows) {
+  const values = {};
+  const partial = [];
+  for (const key of keys) {
+    let sum = 0;
+    let known = 0;
+    let incomplete = false;
+    for (const row of rows) {
+      const n = row.values[key];
+      if (n == null) continue;
+      sum += n * (row.ratio ?? 1);
+      if (row.partial?.includes(key)) incomplete = true;
+      known++;
+    }
+    if (!Number.isFinite(sum))
+      throw Error("Check the amounts and nutrient values.");
+    values[key] = known ? sum : null;
+    if (known && (known < rows.length || incomplete)) partial.push(key);
+  }
+  return { values, partial };
+}
+
+export function portionSummary(food, amounts) {
   const rows = food.kind === "plate" ? food.items : [food];
-  let used = false;
-  const result = Object.fromEntries(keys.map((k) => [k, 0]));
+  const portions = [];
   for (const [index, row] of rows.entries()) {
     if (food.kind === "plate" && quantity(amounts[index]) === 0) continue;
-    used = true;
     const ratio = positive(amounts[index]) / (row.g ?? row.basis);
-    for (const key of keys) {
-      if (row.values[key] == null) result[key] = null;
-      else if (result[key] !== null) result[key] += row.values[key] * ratio;
-    }
+    portions.push({ values: row.values, ratio });
   }
-  if (!used) throw Error("Enter at least one portion.");
-  return result;
+  if (!portions.length) throw Error("Enter at least one portion.");
+  return nutrientSummary(portions);
+}
+
+export function completeValues({ values, partial }) {
+  const complete = { ...values };
+  for (const key of partial) complete[key] = null;
+  return complete;
+}
+
+export function totals(food, amounts) {
+  return completeValues(portionSummary(food, amounts));
 }

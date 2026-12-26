@@ -40,6 +40,7 @@ async (page) => {
   await click("weekView");
   await fat.filter({ hasText: "17.2* g" }).waitFor();
   check((await fat.innerText()).includes("Share unavailable"), "partial week");
+  await page.locator("#weekGuide").filter({ hasText: "10% limit" }).waitFor();
   await page.evaluate(async () => {
     const { saveTargets } = await import("./diary.mjs");
     const targets = {
@@ -73,5 +74,15 @@ async (page) => {
     Math.abs((await width()) - (17.2 / 180) * 100) < 0.01,
     "partial week scale",
   );
+  await page.evaluate(async () => {
+    const { saveMeal, listMeals } = await import("./diary.mjs");
+    const meal = (await listMeals()).find((m) => m.id === "17");
+    meal.food.values.saturated = meal.values.saturated = 164;
+    await saveMeal(meal);
+  });
+  await click("dayView");
+  await click("weekView");
+  await fat.filter({ hasText: "1.2 g over weekly limit" }).waitFor();
+  check((await width()) === 100, "weekly limit overflow");
   return { passed: true };
 }

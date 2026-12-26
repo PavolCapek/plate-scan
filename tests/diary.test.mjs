@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { version } from "../docs/updates.mjs";
 import {
   dayTotals,
+  mealSummary,
   foodKey,
   libraryFood,
   eaten,
@@ -63,6 +64,22 @@ test("daily totals sum unrounded values, retain zero and flag partial coverage",
   assert.equal(values.fat, 0);
   assert.equal(values.sugar, null);
   assert.deepEqual(partial, ["fibre"]);
+});
+test("partial nutrients survive a legacy half plate, a day and a week without rewriting the meal", () => {
+  const weights = [180, 100, 0];
+  const values = portionTotals(meal, weights, 0.5);
+  const entry = { food: meal, weights, share: 0.5, values };
+  assert.equal(values.fibre, null);
+  assert.equal(mealSummary(entry).values.fibre, 0.2);
+  assert.deepEqual(dayTotals([entry]).partial, ["fibre"]);
+  const week = dayTotals([entry, { values: { kcal: 200, protein: 10, fibre: 2 } }]);
+  assert.equal(week.values.fibre, 2.2);
+  assert.deepEqual(week.partial, ["fibre"]);
+  assert.equal(week.values.sugar, null);
+  assert.equal(entry.values.fibre, null);
+  const recorded = { ...entry, values: { ...values, fibre: 4 } };
+  assert.equal(mealSummary(recorded).values.fibre, 4);
+  assert.deepEqual(mealSummary(recorded).partial, []);
 });
 test("worker and displayed versions match", () => {
   assert.ok(

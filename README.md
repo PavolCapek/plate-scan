@@ -47,7 +47,7 @@ Before taking or choosing a photo, optionally enter up to 180 characters of cont
 
 ## Manual entry
 
-Back keeps the unfinished entry in this tab. Choose **Manual entry** again to resume, including the original date and time. **Discard draft**, **Log meal** or a successful **Save to library** clears the draft. Drafts are excluded from backups.
+The app saves unfinished manual entries in this tab as you type, when you switch apps and when you tap Back. Closing the tab can clear the draft. Choose **Manual entry** again to resume, including the original date and time. **Discard draft**, **Log meal** or a successful **Save to library** clears the draft. Drafts are excluded from backups.
 
 ## Food library
 
@@ -59,7 +59,7 @@ Back keeps the unfinished entry in this tab. Choose **Manual entry** again to re
 
 Open **History → Set up targets** to preview a personal plan. Enter age in years, sex for the equation, height in cm and weight in kg. Include workouts in your usual activity. Training type changes the nutrient split without counting exercise twice. You can keep logging meals without a profile.
 
-- **Day** shows the amount logged against each target. The calorie balance appears when all logged meals have calories. Saturated fat shows logged grams against the saved limit for the selected day or week. Its bar fills at that limit. Estimated free sugar has a marker at 5% of target calories and fills at 10%. Total sugar uses the [EU adult label reference](https://knowledge4policy.ec.europa.eu/node/11282_en) of 90 g per day (630 g per week). Free sugars include added sugars, honey, syrups and fruit juice, excluding sugars naturally in whole fruit and plain milk. Replace your installed Shortcut after downloading an update. It asks for all eight nutrients per meal item. On packaging, omitted nutrients count as zero by assumption, including unlisted free sugar. An obscured printed value calls for a clearer photo. Older entries and manual records can still contain blanks.
+- **Day** shows the amount logged against each target. The calorie balance appears when all logged meals have calories. Saturated fat shows logged grams against the saved limit for the selected day or week. Its bar fills at that limit. When you exceed the saturated fat or free sugar limit, History also shows the excess in grams. Estimated free sugar has a marker at 5% of target calories and fills at 10%. Total sugar uses the [EU adult label reference](https://knowledge4policy.ec.europa.eu/node/11282_en) of 90 g per day (630 g per week). Free sugars include added sugars, honey, syrups and fruit juice, excluding sugars naturally in whole fruit and plain milk. Replace your installed Shortcut after downloading an update. It asks for all eight nutrients per meal item. On packaging, omitted nutrients count as zero by assumption, including unlisted free sugar. An obscured printed value calls for a clearer photo. Older entries and manual records can still contain blanks.
 - **Week** totals Monday through Sunday. Tap a day in the calorie chart to see its meals. Weekly saturated fat and free sugar percentages use their total calories divided by all logged calories. Missing nutrient or calorie values suppress the corresponding percentage. All progress bars use full-week targets when a profile is saved. A day counts as logged when it has at least one entry.
 - Your first profile provides a comparison for all existing meals. **Edit profile** changes targets from today, even when viewing an earlier date. The weekly target adds the seven applicable daily targets before rounding. Update age and weight as they change.
 
@@ -75,7 +75,8 @@ Use ordinary logging during pregnancy or breastfeeding, with a prescribed diet o
 
 ## Diary and updates
 
-- Tap **History** on the home screen. Pick a date, use the arrows or open a day from the weekly chart. Tap a meal to edit its amounts, change its date or delete it. Missing nutrients appear as a dash. An asterisk marks a partial sum.
+- Tap **History** on the home screen. Pick a date, use the arrows or open a day from the weekly chart. Tap a meal to edit its amounts, change its date or delete it. Missing nutrients appear as a dash. An asterisk marks a partial sum. Known ingredient amounts still count when a different ingredient is missing a value. In meal review, use **Review** beside a warning to open the affected ingredient. A zero portion excludes that ingredient. A saved library food has no ingredient breakdown, so partial nutrients stay blank there.
+- Review flags saturated fat above total fat and total sugar above carbs. Check the original label or estimate before logging. Free sugar above total sugar must be corrected before saving.
 - Tap **Back** at the top left to leave a screen. Before logging any meal, use the left arrow beside **Today** for yesterday or tap the date to choose a day. Adjust the time separately. To move a logged meal, open it in History, change the day and tap **Save changes**.
 - **Setup → Appearance** follows the system by default. Choose **Light** or **Dark** to override it on this device.
 - Use **Setup → Check for updates** or tap **Update now** when offered. Finish any scan or edit first. Starting with 2.2.1, the app shows installation progress and reloads. **Update successful** appears once with the version now running, even if you had to reopen the app. If the update stalls, close and reopen Plate Scan and check the version in Setup. Keep the existing Home Screen app.

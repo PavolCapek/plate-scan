@@ -55,6 +55,19 @@ export function limitRow(card, key, values, partial, targets, weekly) {
     track.append(fill);
   }
   group.append(track);
+  if (limit > 0 && grams - limit > 1e-9) {
+    const excess = grams - limit;
+    const over = excess < 0.05
+      ? known ? "<0.1 g over" : "Over"
+      : (known ? "" : "At least ") + number(excess, 1) + " g over";
+    group.append(
+      element(
+        "small",
+        over + (weekly ? " weekly limit" : " daily limit"),
+        "limitExcess",
+      ),
+    );
+  }
   if (weekly) {
     const detail =
       share == null
@@ -142,7 +155,7 @@ export function progressCard(rows, targets, weekly) {
   }
   if (partial.length)
     card.append(
-      element("small", "* Only meals with known values are included."),
+      element("small", "* Partial total. Only known amounts are included."),
     );
   if (!rows.length)
     card.append(
@@ -163,7 +176,7 @@ const shortDate = (date, year) =>
     year: year ? "numeric" : undefined,
   });
 
-export function renderWeek(dates, groups, selected, today, openDay) {
+export function renderWeek(dates, groups, selected, today, openDay, hasTargets) {
   $("weekRange").textContent =
     shortDate(dates[0], dates[0].slice(0, 4) !== dates[6].slice(0, 4)) +
     " – " +
@@ -180,8 +193,11 @@ export function renderWeek(dates, groups, selected, today, openDay) {
     };
   });
   const count = days.filter((d) => d.logged).length;
-  $("daysLogged").textContent =
-    count + (count === 1 ? " day logged" : " days logged");
+  $("daysLogged").textContent = count + " of 7 days logged";
+  $("weekGuide").hidden = !count;
+  $("weekGuide").textContent = hasTargets
+    ? "Nutrient bars use full-week targets. Percentages use only logged calories."
+    : "Saturated fat and free sugar bars show their share of logged calories against a 10% limit.";
   const peak = Math.max(1, ...days.map((d) => d.kcal ?? 0));
   const chart = $("weekChart");
   chart.replaceChildren();

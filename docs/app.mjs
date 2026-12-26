@@ -1,4 +1,11 @@
-import { fields, keys, quantity, parseScan } from "./nutrition.mjs";
+import {
+  fields,
+  keys,
+  quantity,
+  parseScan,
+  portionSummary,
+  completeValues,
+} from "./nutrition.mjs";
 
 import {
   dayTotals,
@@ -301,7 +308,10 @@ function leaveCamera() {
 }
 window.addEventListener("pagehide", leaveCamera);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) leaveCamera();
+  if (document.hidden) {
+    saveOpenDraft?.();
+    leaveCamera();
+  }
 });
 $("shutter").onclick = () => {
   const started = Date.now();
@@ -685,7 +695,7 @@ function renderValues(target, values, partial = [], weekly = false) {
   }
   if (partial.length)
     target.append(
-      make("small", "* Only meals with known values are included.", "note"),
+      make("small", "* Partial total. Only known amounts are included.", "note"),
     );
   if (keys.some((k) => values[k] === null))
     target.append(make("small", "— means a value was unavailable.", "note"));
@@ -748,7 +758,11 @@ function displayMealDay() {
   $("mealPrev").disabled = day === mealDay.min;
   $("mealNext").disabled = day === mealDay.max;
 }
-mealDay.oninput = displayMealDay;
+mealDay.oninput = () => {
+  displayMealDay();
+  saveOpenDraft?.();
+};
+$("mealTime").oninput = () => saveOpenDraft?.();
 mealDay.onclick = () => mealDay.showPicker?.();
 for (const [id, delta] of [
   ["mealPrev", -1],
@@ -756,7 +770,7 @@ for (const [id, delta] of [
 ]) {
   $(id).onclick = () => {
     mealDay.value = shiftDay(mealDay.value || today(), delta);
-    displayMealDay();
+    mealDay.oninput();
   };
 }
 
@@ -903,20 +917,67 @@ function review(
   $("entryName").oninput = manualEntry
     ? update
     : () => ($("saveNote").textContent = "");
+  function checkNutrition() {
+    const checks = $("nutritionChecks");
+    checks.replaceChildren();
+    let blocked = false;
+    for (const [i, row] of rows.entries()) {
+      if (plate && quantity(weights[i]) === 0) continue;
+      const { fat, saturated, carbs, sugar, freeSugar } = row.values;
+      const issues = [];
+      let field;
+      if (sugar != null && freeSugar > sugar) {
+        issues.push("Free sugar can’t exceed total sugar.");
+        field = "freeSugar";
+        blocked = true;
+      }
+      if (fat != null && saturated > fat) {
+        issues.push("Saturated fat exceeds total fat.");
+        field ??= "saturated";
+      }
+      if (carbs != null && sugar > carbs) {
+        issues.push("Total sugar exceeds carbs.");
+        field ??= "sugar";
+      }
+      // Manual fields are deliberately optional. A missing scan value
+      // is different from an explicit zero returned for an unlisted nutrient.
+      if (food.kind !== "manual") {
+        const missing = keys.filter((key) => row.values[key] == null);
+        if (missing.length) {
+          const names = missing.map((k) => fields[k].toLowerCase());
+          issues.push("Missing " + names.join(", ") + ".");
+          field ??= missing[0];
+        }
+      }
+      if (!field) continue;
+      const line = make("div");
+      if (plate) line.append(make("strong", row.name + " · "));
+      line.append(issues.join(" "));
+      if (editors.length) {
+        const fix = make("button", "Review");
+        fix.setAttribute("aria-label", "Review values for " + row.name);
+        fix.onclick = () => {
+          showEditors(true, i);
+          editors[i].querySelector(`[data-field="${field}"]`).focus();
+        };
+        line.append(fix);
+      }
+      checks.append(line);
+    }
+    checks.hidden = !checks.childElementCount;
+    return !blocked;
+  }
   function update() {
+    if (manualEntry) saveOpenDraft?.();
     result = null;
     $("manualHint").hidden = true;
     $("saveNote").textContent = "";
     $("log").disabled = $("saveFood").disabled = true;
     for (const { button, active } of presets)
       button.setAttribute("aria-pressed", String(active()));
-    for (const row of rows) {
-      const { sugar, freeSugar } = row.values;
-      if (sugar != null && freeSugar > sugar) {
-        $("saveNote").textContent = "Free sugar can’t exceed total sugar.";
-        summary.replaceChildren();
-        return;
-      }
+    if (!checkNutrition()) {
+      summary.replaceChildren();
+      return;
     }
     if (newLabel && !(quantity(weights[0]) > 0)) {
       summary.replaceChildren(
@@ -933,10 +994,11 @@ function review(
     weightText.textContent = Number.isFinite(totalWeight)
       ? pretty(totalWeight) + " g total"
       : "Check weights";
+    let calculated;
     try {
-      const calculated = portionTotals(food, weights, 1);
-      if (keys.every((k) => calculated[k] == null)) throw Error();
-      result = calculated;
+      calculated = portionSummary(food, weights);
+      if (keys.every((k) => calculated.values[k] == null)) throw Error();
+      result = completeValues(calculated);
     } catch {
       if (manualEntry) {
         $("manualHint").textContent = !(food.basis > 0)
@@ -963,7 +1025,11 @@ function review(
       $("manualHint").hidden = false;
       $("manualHint").textContent = "Add a name to save to the library.";
     }
-    renderValues(summary, result);
+    renderValues(summary, calculated.values, calculated.partial);
+    if (calculated.partial.length && !$("saveFood").hidden)
+      summary.append(
+        make("small", "Partial totals stay blank in the food library.", "note"),
+      );
   }
   function setWeights(values) {
     values.forEach((v, i) => {
@@ -1105,7 +1171,7 @@ function review(
           update();
         },
       );
-      if (manualEntry) input.dataset.field = key;
+      input.dataset.field = key;
       box.append(label);
     }
     portion.append(box);
@@ -1116,17 +1182,16 @@ function review(
     usual.label.classList.add("usual");
     portion.append(usual.label);
   }
-  $("edit").onclick = () => {
-    if (!editors.length) return;
-    const expand = editors[0].hidden;
+  function showEditors(expand, index = 0) {
     for (const editor of editors) editor.hidden = !expand;
     $("edit").setAttribute("aria-expanded", String(expand));
     $("edit").textContent = expand ? "Done" : "Edit values";
     if (expand) {
-      editors[0].open = true;
-      editors[0].scrollIntoView({ block: "start" });
+      editors[index].open = true;
+      editors[index].scrollIntoView({ block: "start" });
     }
-  };
+  }
+  $("edit").onclick = () => showEditors(editors[0].hidden);
   async function storeFood(deleting) {
     if (writing || screen !== "review" || (!deleting && $("saveFood").disabled))
       return;
@@ -1259,7 +1324,7 @@ function review(
       fields: Object.fromEntries(
         Array.from(
           portion.querySelectorAll("input:not(.weighed input)"),
-          (input, i) => [input.dataset.field ?? i, input.value],
+          (input, i) => [manualEntry ? input.dataset.field : i, input.value],
         ),
       ),
     };
@@ -1407,7 +1472,7 @@ async function openDay(day, week = false) {
     }
     const dates = week ? weekDates(day) : [day];
     const rows = dates.flatMap((date) => groups.get(date) ?? []);
-    if (week) renderWeek(dates, groups, day, today(), openDay);
+    if (week) renderWeek(dates, groups, day, today(), openDay, Boolean(record));
     if (record) {
       $("daily").append(progressCard(rows, targetsFor(record, dates), week));
     } else if (rows.length) {
@@ -1426,7 +1491,7 @@ async function openDay(day, week = false) {
           listButton(
             row.food.name,
             row.when.slice(11, 16) + " · " + serving(row),
-            displayValue("kcal", row.values.kcal),
+            calorieText([row]),
             () => review(structuredClone(row.food), { entry: row }),
           ),
         );

@@ -177,7 +177,8 @@ async (page) => {
   await el("weekView").click();
   await el("daily").filter({ hasText: "156 kcal" }).waitFor();
   await click("Previous week");
-  await el("daysLogged").filter({ hasText: "0 days logged" }).waitFor();
+  await el("daysLogged").filter({ hasText: "0 of 7 days logged" }).waitFor();
+  check(await el("weekGuide").isHidden(), "stale week explanation");
   check(!(await summary()).trim(), "previous week still includes meal");
   await click("Next week");
   await el("daily").filter({ hasText: "156 kcal" }).waitFor();
