@@ -35,6 +35,7 @@ async (page) => {
   await page.reload();
   const scan = async (data) => {
     await el("gallery").setInputFiles("docs/icon-512.png");
+    await page.locator("#forward").click();
     await wait("#import.primary");
     check(await el("status").isHidden(), "unexpected share warning");
     const code = (await el("code").textContent()).split(" ")[1];

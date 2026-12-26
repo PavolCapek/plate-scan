@@ -36,14 +36,10 @@ async (page) => {
   await page.reload();
   await page.setViewportSize({ width: 375, height: 812 });
   await page.locator("#gallery").setInputFiles("docs/icon-512.png");
-  await page.waitForFunction(() => window.attempts === 1, null, {
-    timeout: 4500,
-  });
-  check(
-    (await page.locator("#status").isHidden()) &&
-      (await page.locator("#forward.primary").isEnabled()),
-    "silent manual fallback",
-  );
+  await page.locator("#forward.primary").waitFor();
+  check(await page.evaluate(() => window.attempts === 0), "gallery must wait for tap");
+  await button("Share photo").click();
+  check(await page.locator("#forward").isEnabled(), "manual retry");
   check(await page.evaluate(() => visualViewport.scale === 1), "gallery scale");
   await button("Share photo").click();
   check(
@@ -97,6 +93,7 @@ async (page) => {
   check((await button("Import result").count()) === 0, "second paste");
   await button("New scan").click();
   await page.locator("#gallery").setInputFiles("docs/icon-512.png");
+  await page.locator("#forward").click();
   await page.locator("#import.primary").waitFor();
   await page.evaluate((x) => (window.mockResult = JSON.stringify(x)), {
     scan: (await page.locator("#code").textContent()).split(" ")[1],
@@ -129,6 +126,7 @@ async (page) => {
   );
   await button("New scan").click();
   await page.locator("#gallery").setInputFiles("docs/icon-512.png");
+  await page.locator("#forward").click();
   await page.locator("#import.primary").waitFor({ timeout: 2500 });
   await page.evaluate(() => (window.mockResult = ""));
   await button("Import result").click();
@@ -159,6 +157,7 @@ async (page) => {
   );
   await button("Back").click();
   await page.locator("#gallery").setInputFiles("docs/icon-512.png");
+  await page.locator("#forward").click();
   await page.locator("#import.primary").waitFor({ timeout: 3500 });
   await page.evaluate((data) => {
     const scan = document.querySelector("#code").textContent.split(" ")[1];

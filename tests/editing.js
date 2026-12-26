@@ -19,6 +19,7 @@ async (page) => {
   const tap = (name) => button(name).tap();
   async function scan(data) {
     await mobile.locator("#gallery").setInputFiles("docs/icon-512.png");
+    await mobile.locator("#forward").click();
     await mobile.locator("#import.primary").waitFor();
     const scan = (await mobile.locator("#code").textContent()).split(" ")[1];
     await mobile.evaluate(

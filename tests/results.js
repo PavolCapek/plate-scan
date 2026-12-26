@@ -50,10 +50,12 @@ async (page) => {
   await page.click("#discard");
   await page.evaluate(() => (window.mode = "stale"));
   await page.locator("#gallery").setInputFiles("docs/icon-512.png");
+  await page.locator("#forward").click();
   await page.locator("#status").filter({ hasText: "match" }).waitFor();
   await page.click("#back");
   await page.evaluate(() => (window.mode = "offline"));
   await page.locator("#gallery").setInputFiles("docs/icon-512.png");
+  await page.locator("#forward").click();
   await page.locator("#guide").filter({ hasText: "Retrying" }).waitFor();
   await page.evaluate(() => {
     window.mode = "online";

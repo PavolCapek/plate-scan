@@ -290,20 +290,15 @@ async function picked(event) {
   $("photoNote").disabled = true;
   const task = (pending = {});
   message("Preparing your photo…");
-  let bitmap, url;
+  const image = new Image();
+  image.src = URL.createObjectURL(file);
   try {
-    // Decode directly from the selected file while the tap is still recent.
-    if (event.target === $("gallery") && window.createImageBitmap)
-      bitmap = await createImageBitmap(file).catch(() => null);
-    const image = bitmap || new Image();
-    if (!bitmap) {
-      image.src = url = URL.createObjectURL(file);
-      await image.decode();
-    }
+    await image.decode();
     if (pending !== task || screen !== "start") return;
     readyToShare(
-      prepare(image, image.width, image.height),
+      prepare(image, image.naturalWidth, image.naturalHeight),
       started,
+      event.target !== $("gallery"),
     );
   } catch {
     if (pending === task && screen === "start")
@@ -312,16 +307,13 @@ async function picked(event) {
       );
   } finally {
     $("photoNote").disabled = false;
-    bitmap?.close();
-    if (url) URL.revokeObjectURL(url);
+    URL.revokeObjectURL(image.src);
     if (pending === task) pending = null;
     $("describe").disabled = $("choose").disabled = $("take").disabled = false;
   }
 }
 $("choose").onclick = () => $("gallery").click();
-// picked clears the input immediately, so change cannot share it twice.
-$("gallery").oninput = $("gallery").onchange = picked;
-$("capture").onchange = picked;
+$("capture").onchange = $("gallery").onchange = picked;
 
 const description = $("description");
 const picker = $("mealLibrary");
@@ -425,7 +417,7 @@ $("mealForm").onsubmit = (event) => {
   readyToShare({ id: scanId(), description: text, references }, Date.now());
 };
 
-function readyToShare(prepared, started) {
+function readyToShare(prepared, started, openShare = true) {
   pending = { ...prepared, started };
   const photo = !!pending.file;
   $("photo").parentElement.hidden = !photo;
@@ -444,14 +436,12 @@ function readyToShare(prepared, started) {
   $("import").className = "secondary";
   $("send").insertBefore($("forward"), $("import"));
   show("send");
-  if (photo && document.hidden) pending.shareOnReturn = true;
-  else shareScan(photo);
+  if (openShare) shareScan(photo);
 }
 $("forward").onclick = () => shareScan(false);
 async function shareScan(automatic) {
   const scan = pending;
   if (!scan || scan.sharing) return;
-  scan.shareOnReturn = false;
   const payload = scan.file
     ? { files: [scan.file] }
     : { text: `SCAN ${scan.id}\n${scan.description}` };
@@ -1375,7 +1365,6 @@ async function openLibrary(query = "") {
 refreshToday();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
-  if (screen === "send" && pending?.shareOnReturn) shareScan(true);
   if (screen === "start") refreshToday();
   if (screen === "review") displayMealDay();
   if (screen === "history" && !$("profileDialog").open)
