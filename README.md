@@ -4,9 +4,13 @@
 
 ## Automatic import
 
-Connect Cloudflare once in Setup → Backup & restore. Install the private **Scan food** Shortcut from the setup Mac via AirDrop, replacing the clipboard version. Approve access to the results Worker if prompted. Return to the app after sharing a photo or description. Keep the current scan open until review appears. The Shortcut also copies the response locally, so **Import result** still works if delivery fails. The public download is clipboard-only.
+Connect Cloudflare once in Setup → Backup & restore. Tap **Setup → Download automatic Shortcut**. Open **Scan food Auto** in Files and add it to Shortcuts. Choose **Scan food Auto** when sharing. Approve access to the results Worker if prompted. Return to the app after sharing a photo or description. Keep the current scan open until review appears. The Shortcut also copies the response locally, so **Import result** still works if delivery fails. The public download is clipboard-only.
 
 The private Shortcut posts the model response over HTTPS to a separate Worker. The app polls while visible for up to five minutes after sharing. The Worker consumes the matching response in one read and refuses results five minutes after receipt. A minute timer removes expired rows. This is temporary plaintext processing separate from encrypted backups. D1 recovery history may retain deleted rows.
+
+### Private download
+
+After signing or rotating the connection code, run `umask 077` then `node tools/package-shortcut.mjs > ~/.plate-scan/download.mjs`. Deploy that private module as plate-scan-shortcut on workers.dev. It combines worker/shortcut.mjs with the encrypted signed file and a download token digest. Never commit the generated module or personal Shortcut. The app derives separate download and decryption keys from the stored random connection code. The download Worker does not access the diary or backup database.
 
 ### Relay maintenance
 

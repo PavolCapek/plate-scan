@@ -63,7 +63,8 @@ if parser.parse_args().automatic:
     if len(code) != 43:
         raise ValueError('Invalid connection file')
     write_key = hashlib.sha256(('plate-scan/results/write/' + code).encode()).hexdigest()
-    destination = private / 'Scan food.shortcut'
+    workflow['WFWorkflowName'] = 'Scan food Auto'
+    destination = private / 'Scan food Auto.shortcut'
     workflow['WFWorkflowActions'].append(action(
         'downloadurl',
         WFURL=text('https://plate-scan-results.platescan-pc-518317.workers.dev/submit'),
@@ -73,7 +74,7 @@ if parser.parse_args().automatic:
     ))
 
 with tempfile.TemporaryDirectory() as folder:
-    raw = pathlib.Path(folder) / 'Scan food.shortcut'
+    raw = pathlib.Path(folder) / destination.name
     raw.write_bytes(plistlib.dumps(workflow, fmt=plistlib.FMT_BINARY))
     subprocess.run(['shortcuts', 'sign', '-m', 'anyone', '-i', raw,
                     '-o', destination], check=True)

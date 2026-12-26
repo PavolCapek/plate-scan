@@ -17,6 +17,7 @@ import {
   saveMeal,
   shiftDay,
 } from "./diary.mjs";
+import { setupShortcut } from "./shortcut.mjs";
 import { waitForResult } from "./results.mjs";
 import { setupBackups } from "./backup-ui.mjs";
 import { setupUpdates } from "./updates.mjs";
@@ -119,6 +120,7 @@ $("back").onclick = () => {
   if (screen === "review") $("discard").click();
   else reset();
 };
+setupShortcut($("instructions"));
 $("setup").onclick = () => $("instructions").showModal();
 document.querySelector(".close").onclick = () => $("instructions").close();
 $("instructions").onclose = () => ($("copy").textContent = "Copy instructions");
@@ -253,7 +255,7 @@ $("take").onclick = async () => {
     await live.play();
     if (cameraRequest !== request) return;
     $("cameraHint").textContent =
-      "Frame the plate or label, then choose Scan food in Share.";
+      "Frame the plate or label, then choose Scan food Auto in Share.";
     $("shutter").disabled = false;
   } catch {
     if (cameraRequest === request) cameraUnavailable();
@@ -327,7 +329,7 @@ function updateDescription() {
     hasText || !references.length ? "Share description" : "Review meal";
   $("descriptionHint").textContent = references.length
     ? "Saved portions are included. Describe only additional foods."
-    : "Choose Scan food in Share.";
+    : "Choose Scan food Auto in Share.";
   picker.disabled = references.length >= 10;
 }
 function renderReferences() {
@@ -431,8 +433,8 @@ function readyToShare(prepared, started, openShare = true) {
   $("forward").disabled = false;
   $("sendTitle").textContent = "Send to Scan food";
   $("guide").textContent = photo
-    ? "Tap Share photo and choose Scan food to send this photo to ChatGPT."
-    : "Tap Share description and choose Scan food to send your description to ChatGPT.";
+    ? "Tap Share photo and choose Scan food Auto for automatic import."
+    : "Tap Share description and choose Scan food Auto for automatic import.";
   $("forward").className = "primary";
   $("import").className = "secondary";
   $("send").insertBefore($("forward"), $("import"));

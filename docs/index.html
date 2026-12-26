@@ -11,7 +11,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://plate-scan-backup.platescan-pc-518317.workers.dev https://plate-scan-results.platescan-pc-518317.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://plate-scan-backup.platescan-pc-518317.workers.dev https://plate-scan-results.platescan-pc-518317.workers.dev https://plate-scan-shortcut.platescan-pc-518317.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>Plate Scan</title>
     <link rel="manifest" href="manifest.webmanifest" />
@@ -80,7 +80,7 @@
           <img src="bowl.svg" alt="" width="320" height="238" />
         </div>
         <h1>Scan a meal or label</h1>
-        <p>Share with <strong>Scan food</strong> to send to ChatGPT.</p>
+        <p>Choose <strong>Scan food Auto</strong> for automatic import.</p>
         <input
           id="photoNote"
           aria-label="Optional photo note for ChatGPT"
@@ -464,7 +464,7 @@
         ></textarea>
         <div id="mealReferences"></div>
         <select id="mealLibrary" aria-label="Add from food library" hidden></select>
-        <p id="descriptionHint">Choose Scan food in Share.</p>
+        <p id="descriptionHint">Choose Scan food Auto in Share.</p>
         <button class="primary" id="submitDescription" disabled>
           Share description
         </button>
@@ -509,22 +509,21 @@
           and Copy to Clipboard has Local Only enabled.
         </li>
       </ol>
-      <a
-        class="primary"
-        download="Scan food.shortcut"
-        href="Scan%20food.shortcut"
-        >Download Scan food (clipboard)</a
-      >
+      <button id="autoShortcut" class="primary">Download automatic Shortcut</button>
+      <a id="saveShortcut" class="primary" hidden>Save Scan food Auto again</a>
+      <small id="shortcutStatus" role="status"></small>
       <p>
-        For automatic import, install your private Scan food Shortcut instead
-        and connect Cloudflare in Backup &amp; restore. Return to Plate Scan
-        when the Shortcut finishes. The review opens automatically.
+        Connect Cloudflare in Backup &amp; restore first. Choose
+        <strong>Scan food Auto</strong> when sharing and allow its connection.
+        Return to Plate Scan to review the result automatically.
       </p>
+      <a class="secondary" download="Scan food.shortcut" href="Scan%20food.shortcut"
+        >Download Scan food (clipboard)</a>
       <p>
         Take or choose a photo, or tap Describe meal. If the Share menu
         doesn’t open, tap
         <strong>Share photo</strong> or <strong>Share description</strong>.
-        Choose <strong>Scan food</strong>. For manual import, tap
+        For manual import, choose <strong>Scan food</strong>, then tap
         <strong>Import result</strong>. Tap <strong>Paste</strong> if your
         iPhone asks.
       </p>
