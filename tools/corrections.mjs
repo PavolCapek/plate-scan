@@ -13,6 +13,7 @@ import {
 import {
   prepareCorrections,
   matchingMeals,
+  matchingFoods,
   correctionSeries,
   isCorrection,
 } from "../docs/corrections.mjs";
@@ -47,7 +48,15 @@ if (command === "inspect") {
   console.log(JSON.stringify(original.meals));
 } else if (command === "edit") {
   const draft = structuredClone(original);
-  for (const { id, index = 0, values } of JSON.parse(readFileSync(0, "utf8"))) {
+  for (const { id, foodKey, index = 0, values } of JSON.parse(
+    readFileSync(0, "utf8"),
+  )) {
+    if (foodKey != null) {
+      const row = draft.foods.find((f) => f.key === foodKey);
+      if (!row || id != null) throw Error("Invalid saved food.");
+      Object.assign(row.food.values, values);
+      continue;
+    }
     const meal = draft.meals.find((m) => m.id === id);
     const item = (meal.food.items ?? [meal.food])[index];
     for (const [k, v] of Object.entries(values)) {
@@ -93,10 +102,14 @@ if (command === "inspect") {
       await read(revised),
     );
     const payload = await encryptCorrections(patch, key);
-    const matches = matchingMeals(
-      source.device,
-      await decryptCorrections(payload, key),
-      current.meals,
+    const decoded = await decryptCorrections(payload, key);
+    const matches = matchingMeals(source.device, decoded, current.meals);
+    const foods = matchingFoods(source.device, decoded, current.foods);
+    console.log(
+      "Saved foods:",
+      patch.foodChanges.length,
+      "Matching:",
+      foods.length,
     );
     console.log(
       "Changed:",
@@ -105,7 +118,10 @@ if (command === "inspect") {
       matches.length,
     );
     if (command === "publish") {
-      if (matches.length !== patch.changes.length)
+      if (
+        matches.length !== patch.changes.length ||
+        foods.length !== patch.foodChanges.length
+      )
         throw Error("Rebase on the latest backup.");
       const series = correctionSeries(source.device);
       const previous = files.find((f) => f.device === series);

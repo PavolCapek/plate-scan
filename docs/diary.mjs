@@ -249,24 +249,39 @@ export const lastCorrection = (device) =>
   transact(["meta"], "readonly", (meta) => meta.get("correction:" + device));
 
 // Commit the receipt with the matching rows. Never clear or repopulate the diary.
-export async function applyMeals(device, receipt, expected, updates) {
-  await transact(["meals", "meta"], "readwrite", (meals, meta) => {
-    const stamp = meta.get("revision");
-    const connection = meta.get("cloud");
-    const previous = meta.get("correction:" + device);
-    previous.onsuccess = () => {
-      if (
-        stamp.result !== expected ||
-        connection.result?.device !== device ||
-        !connection.result.key ||
-        previous.result?.created >= receipt.created
-      )
-        return meals.transaction.abort();
-      for (const meal of updates) meals.put(meal);
-      if (updates.length) meta.put(crypto.randomUUID(), "revision");
-      meta.put(receipt, "correction:" + device);
-    };
-    return previous;
-  });
-  if (updates.length) diaryChanges.dispatchEvent(new Event("change"));
+export async function applyCorrections(
+  device,
+  receipt,
+  expected,
+  updates,
+  library,
+) {
+  await transact(
+    ["meals", "foods", "meta"],
+    "readwrite",
+    (meals, foods, meta) => {
+      const stamp = meta.get("revision");
+      const connection = meta.get("cloud");
+      const previous = meta.get("correction:" + device);
+      previous.onsuccess = () => {
+        if (
+          stamp.result !== expected ||
+          connection.result?.device !== device ||
+          !connection.result.key ||
+          previous.result?.created > receipt.created ||
+          (previous.result?.created === receipt.created &&
+            previous.result.foodsApplied != null)
+        )
+          return meals.transaction.abort();
+        for (const meal of updates) meals.put(meal);
+        for (const row of library) foods.put(row);
+        if (updates.length || library.length)
+          meta.put(crypto.randomUUID(), "revision");
+        meta.put(receipt, "correction:" + device);
+      };
+      return previous;
+    },
+  );
+  if (updates.length || library.length)
+    diaryChanges.dispatchEvent(new Event("change"));
 }

@@ -2,7 +2,7 @@ import { validate, decryptCorrections } from "./backup.mjs";
 import {
   portionTotals,
   snapshot,
-  applyMeals,
+  applyCorrections,
   lastCorrection,
 } from "./diary.mjs";
 import { keys } from "./nutrition.mjs";
@@ -48,44 +48,80 @@ function checkPair(before, after) {
       throw Error("Free sugar exceeds total sugar.");
 }
 
+// A saved food can only receive missing values. Never alter a recorded
+// label value, serving size, name or other library metadata.
+function checkFood(before, after) {
+  const filled = structuredClone(before);
+  const values = filled.food.values;
+  for (const k of keys) {
+    if (values[k] == null && Number.isFinite(after.food.values[k]))
+      values[k] = after.food.values[k];
+  }
+  if (
+    !same(filled, after) ||
+    (values.sugar != null && values.freeSugar > values.sugar)
+  )
+    throw Error("Only fill missing library nutrients.");
+}
+
+function differences(original, revised, key, check) {
+  if (original.length !== revised.length) throw Error("Keep all entries.");
+  const index = new Map(revised.map((row) => [row[key], row]));
+  const changes = [];
+  for (const before of original) {
+    const after = index.get(before[key]);
+    if (!after) throw Error("Missing entry.");
+    if (same(before, after)) continue;
+    check(before, after);
+    changes.push({ before, after });
+  }
+  return changes;
+}
+
 export function prepareCorrections(device, original, revised) {
   validate(original);
   validate(revised);
-  if (
-    !same(original.foods, revised.foods) ||
-    !same(original.targets, revised.targets) ||
-    original.meals.length !== revised.meals.length
-  )
-    throw Error("Keep the original meals, library and profile.");
-  const index = new Map(revised.meals.map((m) => [m.id, m]));
-  const changes = [];
-  for (const before of original.meals) {
-    const after = index.get(before.id);
-    if (!after) throw Error("Missing meal.");
-    if (same(before, after)) continue;
-    checkPair(before, after);
-    changes.push({ before, after });
+  if (!same(original.targets, revised.targets))
+    throw Error("Keep the original profile.");
+  const changes = differences(original.meals, revised.meals, "id", checkPair);
+  const foodChanges = differences(
+    original.foods,
+    revised.foods,
+    "key",
+    checkFood,
+  );
+  if (!changes.length && !foodChanges.length)
+    throw Error("No changed nutrients.");
+  return { device, changes, foodChanges };
+}
+
+function matching(pairs, rows, store, key, check) {
+  if (!Array.isArray(pairs)) throw Error("Invalid correction list.");
+  if (!pairs.length) return [];
+  for (const side of ["before", "after"])
+    validate({
+      meals: [],
+      foods: [],
+      targets: null,
+      [store]: pairs.map((pair) => pair[side]),
+    });
+  const index = new Map(rows.map((row) => [row[key], row]));
+  const updates = [];
+  for (const { before, after } of pairs) {
+    check(before, after);
+    if (same(index.get(before[key]), before)) updates.push(after);
   }
-  if (!changes.length) throw Error("No changed nutrients.");
-  return { device, changes };
+  return updates;
 }
 
 export function matchingMeals(device, patch, meals) {
-  if (patch.device !== device || !Array.isArray(patch.changes))
-    throw Error("Wrong correction series.");
-  for (const side of ["before", "after"])
-    validate({
-      meals: patch.changes.map((pair) => pair[side]),
-      foods: [],
-      targets: null,
-    });
-  const index = new Map(meals.map((m) => [m.id, m]));
-  const updates = [];
-  for (const { before, after } of patch.changes) {
-    checkPair(before, after);
-    if (same(index.get(before.id), before)) updates.push(after);
-  }
-  return updates;
+  if (patch.device !== device) throw Error("Wrong correction series.");
+  return matching(patch.changes, meals, "meals", "id", checkPair);
+}
+
+export function matchingFoods(device, patch, foods) {
+  if (patch.device !== device) throw Error("Wrong correction series.");
+  return matching(patch.foodChanges ?? [], foods, "foods", "key", checkFood);
 }
 
 export async function syncCorrections(session, device, key, safe) {
@@ -96,7 +132,8 @@ export async function syncCorrections(session, device, key, safe) {
       (f) =>
         f.device === series &&
         !f.pending &&
-        f.createdTime > (last?.created ?? 0),
+        (f.createdTime > (last?.created ?? 0) ||
+          (f.createdTime === last?.created && last.foodsApplied == null)),
     )
     .sort((a, b) => a.createdTime - b.createdTime);
   let latest;
@@ -104,14 +141,23 @@ export async function syncCorrections(session, device, key, safe) {
     if (!safe()) break;
     const patch = await decryptCorrections(await session.download(file), key);
     const current = await snapshot();
-    const updates = matchingMeals(device, patch, current.data.meals);
+    // Older clients may already have applied this package's meals.
+    const resume = file.createdTime === last?.created;
+    const updates = resume
+      ? []
+      : matchingMeals(device, patch, current.data.meals);
+    const foods = matchingFoods(device, patch, current.data.foods);
     const receipt = {
       created: file.createdTime,
-      applied: updates.length,
-      skipped: patch.changes.length - updates.length,
+      applied: resume ? last.applied : updates.length,
+      foodsApplied: foods.length,
+      skipped:
+        (resume ? last.skipped : patch.changes.length - updates.length) +
+        (patch.foodChanges?.length ?? 0) -
+        foods.length,
     };
     if (!safe()) break;
-    await applyMeals(device, receipt, current.revision, updates);
+    await applyCorrections(device, receipt, current.revision, updates, foods);
     latest = receipt;
   }
   return latest;

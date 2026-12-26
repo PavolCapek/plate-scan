@@ -18,12 +18,12 @@ Deploy worker/results.mjs as plate-scan-results with its own D1 database plate-s
 
 ## Requested corrections
 
-With automatic backup enabled, Plate Scan checks for encrypted corrections on launch and periodically while open. Use **Setup → Backup & restore → Check for corrections** to check immediately. Only unchanged meals matching the source backup are updated. The app keeps newer edits, deleted entries stay deleted, and the library and targets are untouched. The next automatic backup records the result.
+With automatic backup enabled, Plate Scan checks for encrypted corrections on launch and periodically while open. Use **Setup → Backup & restore → Check for corrections** to check immediately. Only unchanged meals and saved foods matching the source backup are updated. Library corrections only fill missing nutrients. Newer edits and targets are preserved and deleted entries stay deleted. Version 2.9.6 can finish library corrections after an older client has processed the meals. The next automatic backup records the result.
 
 For an explicitly requested recalculation on the setup Mac, use `node tools/corrections.mjs` with these commands. The tool reads the backup password from macOS Keychain (service Plate Scan backup, account PlateScan). Keep all working files private and outside Git. Set PLATE_DEVICE to the intended backup series if there are several.
 
 1. `pull SOURCE` downloads and verifies the latest encrypted copy. Keep it for recovery.
-2. `inspect SOURCE` emits private meal records. `edit SOURCE REVISED` takes a JSON array on stdin with meal id, zero-based ingredient index and a values object of corrected nutrients at the original reference portion. It recomputes totals and writes an encrypted file.
+2. `inspect SOURCE` emits private meal records. `edit SOURCE REVISED` takes a JSON array on stdin with meal id, zero-based ingredient index and a values object of corrected nutrients at the original reference portion. For a saved food, use its exact `foodKey` instead of a meal id and index. Only request values for missing fields. The tool recomputes totals and writes an encrypted file.
 3. `check SOURCE REVISED` tests matching and encryption without uploading. Only on a request to apply changes, `publish SOURCE REVISED` sends the verified changes through a separate Cloudflare series. Check a subsequent device backup before claiming the phone applied them.
 
 ## Describe a meal

@@ -151,9 +151,14 @@ export function setupBackups(safeToReplace, refresh) {
     }
   }
 
-  const receiptText = ({ applied, skipped, created }) =>
+  const receiptText = ({ applied, foodsApplied, skipped, created }) =>
     applied +
     (applied === 1 ? " meal updated" : " meals updated") +
+    (foodsApplied
+      ? " · " +
+        foodsApplied +
+        (foodsApplied === 1 ? " saved food updated" : " saved foods updated")
+      : "") +
     " · " +
     skipped +
     " skipped · " +

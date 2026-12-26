@@ -2,7 +2,7 @@
 
 GitHub Pages serves main /docs over HTTPS at https://pavolcapek.github.io/plate-scan/. No build. Keep personal records and credentials out of this public repository. Ink follows system appearance unless overridden. Photo notes render above the JPEG scan ID. See README for the separate plate-scan-results Worker, DB and keys. Private Scan food Auto uses tools/shortcut.py --automatic and tools/package-shortcut.mjs. See README. Never commit either output.
 
-Free sugar and plate item unit are optional on old records. Library references merge locally. See README for tools/corrections.mjs and Mac Keychain access. Publish corrections only on request. The separate encrypted series uses UUID nibble a. Match unchanged meals and atomically save receipts in meta.
+Free sugar and plate item unit are optional on old records. Library references merge locally. See README for tools/corrections.mjs and Mac Keychain access. Publish corrections only on request. The separate encrypted series uses UUID nibble a. Match unchanged meals and foods. Only fill library gaps. Older receipts lack foodsApplied. Resume library only.
 
 ## Architecture and constraints
 

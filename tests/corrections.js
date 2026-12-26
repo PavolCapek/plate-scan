@@ -26,12 +26,21 @@ async (page) => {
         values: v,
         food: { kind: "manual", name: id, basis: 1, values: v },
       });
+    for (const name of ["same", "changed", "deleted"])
+      await diary.saveFood({
+        kind: "library",
+        name,
+        unit: "g",
+        basis: 100,
+        values: v,
+      });
     const { data } = await diary.snapshot(),
       after = structuredClone(data);
     for (const m of after.meals) {
       m.values.saturated = 1;
       m.food.values.saturated = 1;
     }
+    for (const row of after.foods) row.food.values.freeSugar = 0;
     const bytes = await encryptCorrections(
       prepareCorrections(device, data, after),
       key,
@@ -40,6 +49,9 @@ async (page) => {
     await diary.saveMeal({ ...edited, when: "2026-12-24T12:00" });
     await diary.removeMeal("removed");
     await diary.saveMeal({ ...edited, id: "new" });
+    await diary.removeFood("deleted");
+    const changed = data.foods.find((row) => row.key === "changed").food;
+    await diary.saveFood({ ...changed, basis: 125 }, "changed");
     const revision = await diary.revision();
     await diary.saveCloud({ device, key, revision, code: "X".repeat(43) });
     sessionStorage.setItem(
@@ -83,13 +95,21 @@ async (page) => {
     const d = await import("./diary.mjs");
     const receipt = await d.lastCorrection(device);
     const list = await d.listMeals();
+    const foods = await d.listFoods();
+    if (
+      foods.length !== 2 ||
+      foods.find((row) => row.key === "same").food.values.freeSugar !== 0 ||
+      foods.find((row) => row.key === "changed").food.values.freeSugar != null
+    )
+      throw Error("unsafe library merge");
     if (
       receipt.applied !== 1 ||
-      receipt.skipped !== 2 ||
+      receipt.foodsApplied !== 1 ||
+      receipt.skipped !== 4 ||
       list.length !== 3 ||
       list.some((m) => m.values.saturated !== (m.id === "unchanged" ? 1 : null))
     )
       throw Error("unsafe merge");
     return { passed: true, receipt };
   }, values);
-}
+};

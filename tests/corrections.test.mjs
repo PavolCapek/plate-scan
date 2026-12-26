@@ -90,3 +90,39 @@ test("combined portions with different units save as a single serving", () => {
   assert.equal(saved.basis, 1);
   assert.equal(saved.values.kcal, 150);
 });
+
+test("saved food corrections only fill gaps on unchanged rows", async () => {
+  const { matchingFoods } = await import("../docs/corrections.mjs");
+  const row = { key: "milk", food: { ...food, kind: "library", unit: "ml" } };
+  const base = { ...original, foods: [row] };
+  const fixed = structuredClone(base);
+  // Decouple the test food from its original meal.
+  fixed.foods[0] = structuredClone(row);
+  Object.assign(fixed.foods[0].food.values, { saturated: 1.5, freeSugar: 0 });
+  const patch = prepareCorrections(device, base, fixed);
+  assert.equal(patch.changes.length, 0);
+  assert.deepEqual(matchingFoods(device, patch, [row]), fixed.foods);
+  assert.deepEqual(matchingFoods(device, patch, []), []);
+  assert.deepEqual(matchingFoods(device, patch, fixed.foods), []);
+  assert.deepEqual(matchingFoods(device, { device, changes: [] }, [row]), []);
+  assert.throws(() => matchingFoods("another", patch, [row]));
+  for (const edit of [
+    (f) => (f.values.protein = 0),
+    (f) => (f.values.freeSugar = 5),
+    (f) => (f.basis = 5),
+  ]) {
+    const bad = structuredClone(fixed);
+    edit(bad.foods[0].food);
+    assert.throws(() => prepareCorrections(device, base, bad));
+    assert.throws(() =>
+      matchingFoods(
+        device,
+        {
+          device,
+          foodChanges: [{ before: row, after: bad.foods[0] }],
+        },
+        [row],
+      ),
+    );
+  }
+});
