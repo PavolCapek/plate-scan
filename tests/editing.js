@@ -83,7 +83,7 @@ async (page) => {
       "preserve previous manual weight",
     );
     mobile.once("dialog", (dialog) => dialog.dismiss());
-    await tap("Back");
+    await tap("New scan");
     check(
       (await field("Cooked rice g").inputValue()) === "75",
       "protected edits",
@@ -127,7 +127,7 @@ async (page) => {
     await tap("Revert Protein");
     check((await field("Protein g").inputValue()) === "25", "nutrient revert");
     await tap("New scan");
-    await tap("Food library");
+    await tap("Library");
     await mobile.locator("#addFood").tap();
     await replace("Nutrition per", "100", "30");
     await tap("Revert Nutrition per");
@@ -146,4 +146,4 @@ async (page) => {
   } finally {
     await context.close();
   }
-};
+}

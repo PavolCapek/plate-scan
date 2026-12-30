@@ -161,7 +161,7 @@ async (page) => {
     await page.getByText("Test powder", { exact: true }).isVisible(),
     "manual paste auto review",
   );
-  await button("Back").click();
+  await button("New scan").click();
   await page.locator("#gallery").setInputFiles("docs/icon-512.png");
   await page.locator("#forward").click();
   await page.locator("#import.primary").waitFor({ timeout: 3500 });
@@ -181,4 +181,4 @@ async (page) => {
     "unexpected network requests/errors: " + JSON.stringify([sent, errors]),
   );
   return { jpeg, errors, sent, passed: true };
-};
+}

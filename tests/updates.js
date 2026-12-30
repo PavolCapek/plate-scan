@@ -45,6 +45,7 @@ async (page) => {
   await page.reload();
   await el("installUpdate").waitFor();
   check(await el("updateDialog").isHidden(), "repeated success on restart");
+  await page.click("#addMeal");
   await el("manualAdd").click();
   await el("entryName").fill("Unsaved");
   await el("installUpdate").click();
@@ -57,7 +58,7 @@ async (page) => {
       !(await page.evaluate(() => window.sent)),
     "lost edit",
   );
-  await el("back").click();
+  await el("discard").click();
   await el("setup").click();
   await el("checkUpdate").click();
   await el("updateDialog").filter({ hasText: "Installing update" }).waitFor();
@@ -78,7 +79,7 @@ async (page) => {
     "no recovery",
   );
   await el("dismissUpdate").click();
-  await page.locator(".close").click();
+  await page.locator("#dayView").click();
   await el("installUpdate").click();
   await el("updateDialog").filter({ hasText: "Installing update" }).waitFor();
   check(!errors.length, JSON.stringify(errors));

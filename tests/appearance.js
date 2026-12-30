@@ -20,6 +20,7 @@ async (page) => {
     );
   };
   await checkPalette("rgb(20, 21, 25)", "rgb(215, 223, 236)");
+  await page.click("#addMeal");
   await click("manualAdd");
   await page.locator("#entryName").fill("Test meal");
   for (const input of await page
@@ -50,15 +51,13 @@ async (page) => {
       });
     check(size[0] <= width && size[1] <= height, JSON.stringify(sizes));
   }
-  await click("back");
-  await click("openHistory");
+  await click("discard");
   check(
     !(await page
       .locator("#history .actions,#otherDays,#pastLibrary,#pastAdd")
       .count()),
     "removed history actions",
   );
-  await click("back");
   await click("setup");
   await page.locator("#appearance").selectOption("light");
   await page.reload();

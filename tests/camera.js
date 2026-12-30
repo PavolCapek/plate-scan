@@ -57,10 +57,12 @@ async (page) => {
     });
   });
   await page.reload();
-  await click("Take photo");
+  await click("Add meal");
+  await click("Scan");
   await click("Cancel");
   await page.waitForFunction(() => window.track?.readyState === "ended");
-  await click("Take photo");
+  await click("Add meal");
+  await click("Scan");
   await click("Capture & share");
   await page.locator("#import.primary").waitFor();
   const shares = await page.evaluate(() => window.shares);
@@ -79,7 +81,8 @@ async (page) => {
   check(await page.locator("#status").isHidden(), "dismissal warning");
   await click("Start over");
   await page.evaluate(() => (window.deny = true));
-  await click("Take photo");
+  await click("Add meal");
+  await click("Scan");
   await page.getByText(/Camera preview unavailable/).waitFor();
   await page.locator("#capture").evaluate((input) => {
     input.addEventListener("click", (event) => {
@@ -100,9 +103,10 @@ async (page) => {
   );
   await click("Start over");
   const note = page.locator("#photoNote");
+  await click("Add meal");
   await note.fill("Rice");
   await page.evaluate(() => (window.deny = false));
-  await click("Take photo");
+  await click("Scan");
   check((await note.inputValue()) === "Rice", "camera note");
   await note.fill("150 g cooked rice, no butter");
   await click("Capture & share");
@@ -116,6 +120,7 @@ async (page) => {
   check(await page.evaluate(() => window.shares[2][1]), "shutter activation");
   await click("Start over");
   check(!(await note.inputValue()), "camera note leaked");
+  await click("Add meal");
   await note.fill("Grilled chicken with olive oil, 150 g cooked rice and vegetables");
   await page.locator("#gallery").setInputFiles("docs/icon-512.png");
   await page.locator("#forward.primary").waitFor();

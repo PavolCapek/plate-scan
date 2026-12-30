@@ -75,8 +75,51 @@ appearance.onchange = () => {
 systemDark.addEventListener("change", applyAppearance);
 applyAppearance();
 
-let pending,
-  screen = "start";
+let pending;
+let screen = "history";
+let returnScreen = "history";
+let selectedLogDay = null;
+const addSheet = $("start");
+const tabs = $("tabs");
+
+function selectLogDay(day) {
+  selectedLogDay = day;
+  $("logToday").setAttribute("aria-pressed", String(!day));
+  $("logSelected").setAttribute("aria-pressed", String(Boolean(day)));
+}
+function logTime() {
+  const now = localTime();
+  return selectedLogDay ? selectedLogDay + now.slice(10) : now;
+}
+function closeAdd() {
+  if (!addSheet.open) return;
+  $("navigation").append(tabs);
+  $("addMeal").setAttribute("aria-label", "Add meal");
+  addSheet.close();
+}
+function openAdd() {
+  const day = $("day").value;
+  $("addDates").hidden = screen !== "history" || day === today();
+  $("logSelected").textContent = dateLabel(day);
+  selectLogDay(null);
+  $("addMeal").setAttribute("aria-label", "Close menu");
+  addSheet.append(tabs);
+  addSheet.showModal();
+}
+$("addMeal").onclick = () => addSheet.open ? closeAdd() : openAdd();
+$("logToday").onclick = () => selectLogDay(null);
+$("logSelected").onclick = () => selectLogDay($("day").value);
+addSheet.oncancel = (event) => {
+  event.preventDefault();
+  closeAdd();
+};
+addSheet.onclick = (event) => {
+  if (event.target !== addSheet) return;
+  const rect = addSheet.getBoundingClientRect();
+  if (event.clientY < rect.top || event.clientX < rect.left || event.clientX > rect.right)
+    closeAdd();
+};
+
 function message(text = "") {
   $("status").textContent = text;
   $("status").hidden = !text;
@@ -87,10 +130,23 @@ function show(next) {
   message();
   $(screen).hidden = true;
   screen = next;
-  if (next === "viewfinder" || next === "start")
-    $(next === "start" ? "take" : "shutter").before($("photoNote"));
-  $("home").hidden = next !== "start";
-  $("back").hidden = next === "start";
+  closeAdd();
+  if (next === "viewfinder") $("shutter").before($("photoNote"));
+  else $("noteSlot").append($("photoNote"));
+  const home = next === "history";
+  const active = home ? ($("weekly").hidden ? "dayView" : "weekView")
+    : next === "library" ? "products" : next === "settings" ? "setup" : null;
+  $("navigation").hidden = !active;
+  $("scanHelp").hidden = next !== "send" && next !== "viewfinder";
+  $("periodBar").hidden = !home;
+  if (active) {
+    returnScreen = next;
+    selectLogDay(null);
+    for (const button of tabs.children) {
+      if (button.id === active) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    }
+  }
   $(screen).hidden = false;
   window.scrollTo(0, 0);
 }
@@ -134,7 +190,7 @@ $("draftBadge").hidden = !draft;
 let saveOpenDraft;
 window.addEventListener("pagehide", () => saveOpenDraft?.());
 let writing = false;
-function reset() {
+function clearReview() {
   if (writing) return;
   saveOpenDraft = null;
   $("discardDraft").onclick = null;
@@ -147,19 +203,28 @@ function reset() {
   $("amounts").replaceChildren();
   $("foodName").textContent = "";
   $("edit").onclick = null;
-  show("start");
-  refreshToday();
 }
-document
-  .querySelectorAll(".reset,#home")
-  .forEach((button) => (button.onclick = reset));
-$("back").onclick = () => {
+function reset() {
   if (writing) return;
-  if (screen === "review") $("discard").click();
-  else reset();
-};
+  clearReview();
+  if (returnScreen === "library") openLibrary($("search").value);
+  else if (returnScreen === "settings") show("settings");
+  else openDay($("day").value, !$("weekly").hidden);
+}
+document.querySelectorAll(".reset").forEach((button) => (button.onclick = reset));
 setupShortcut($("instructions"));
-$("setup").onclick = () => $("instructions").showModal();
+$("setup").onclick = () => show("settings");
+$("scanSetup").onclick = $("scanHelp").onclick = () => $("instructions").showModal();
+$("editProfile").onclick = async () => {
+  const ticket = ++loadId;
+  try {
+    const record = await loadTargets();
+    if (ticket === loadId && screen === "settings" && !document.querySelector("dialog[open]"))
+      editProfile(record, () => openDay($("day").value, !$("weekly").hidden));
+  } catch {
+    message("Couldn’t load your profile. Check that site storage is enabled.");
+  }
+};
 document.querySelector(".close").onclick = () => $("instructions").close();
 $("instructions").onclose = () => ($("copy").textContent = "Copy instructions");
 fetch("prompt.txt")
@@ -300,7 +365,10 @@ $("take").onclick = async () => {
   }
 };
 $("nativeCamera").onclick = () => {
-  show("start");
+  const cameraDay = selectedLogDay;
+  show(returnScreen);
+  openAdd();
+  selectLogDay(cameraDay);
   $("capture").click();
 };
 function leaveCamera() {
@@ -332,23 +400,26 @@ async function picked(event) {
   $("describe").disabled = $("choose").disabled = $("take").disabled = true;
   $("photoNote").disabled = true;
   const task = (pending = {});
+  closeAdd();
+  document.querySelector("main").inert = $("navigation").inert = true;
   message("Preparing your photo…");
   const image = new Image();
   image.src = URL.createObjectURL(file);
   try {
     await image.decode();
-    if (pending !== task || screen !== "start") return;
+    if (pending !== task) return;
     readyToShare(
       prepare(image, image.naturalWidth, image.naturalHeight),
       started,
       event.target !== $("gallery"),
     );
   } catch {
-    if (pending === task && screen === "start")
+    if (pending === task)
       message(
         "Choose a larger photo that your browser can open, or try a JPEG.",
       );
   } finally {
+    document.querySelector("main").inert = $("navigation").inert = false;
     $("photoNote").disabled = false;
     URL.revokeObjectURL(image.src);
     if (pending === task) pending = null;
@@ -409,6 +480,7 @@ $("describe").onclick = $("editDescription").onclick = () => {
   references = structuredClone(pending?.references ?? []);
   renderReferences();
   picker.hidden = true;
+  closeAdd();
   $("mealDialog").showModal();
   listFoods()
     .then((foods) => {
@@ -454,7 +526,7 @@ $("mealForm").onsubmit = (event) => {
   $("mealDialog").close();
   clearScan();
   if (!text) {
-    review(includeSaved({ kind: "plate", items: [] }, references));
+    review(includeSaved({ kind: "plate", items: [] }, references), { when: logTime() });
     return;
   }
   readyToShare({ id: scanId(), description: text, references }, Date.now());
@@ -574,6 +646,7 @@ function receive(text, scan) {
     if (scan.description && data.kind !== "plate")
       throw Error("Expected a meal estimate. Share the description again.");
     review(includeSaved(data, scan.references), {
+      when: logTime(),
       seconds: Math.round((Date.now() - scan.started) / 1000),
     });
   } catch (error) {
@@ -826,6 +899,8 @@ function review(
   if (food.kind === "manual") $("portion").before($("nameRow"));
   else $("timeRow").before($("nameRow"));
   $("timeRow").hidden = $("log").hidden = editor;
+  if (editor || manualEntry) $("reviewBar").append($("saveFood"));
+  else $("saveNote").before($("saveFood"));
   $("saveFood").hidden = saved;
   $("saveFood").className = editor ? "primary" : "secondary";
   $("saveFood").textContent = original ? "Save changes" : "Save to library";
@@ -839,13 +914,13 @@ function review(
   displayMealDay();
   $("deleteMeal").hidden = !entry && !original;
   $("log").textContent = entry ? "Save changes" : "Log meal";
-  $("discard").textContent =
-    entry || saved || food.kind === "manual" ? "Cancel" : "New scan";
+  const newScan = !entry && !saved && food.kind !== "manual";
+  $("discard").textContent = newScan ? "New scan" : "Cancel";
   const leave =
     back ??
     (entry
       ? () => {
-          reset();
+          clearReview();
           openDay(entry.when.slice(0, 10));
         }
       : reset);
@@ -1294,7 +1369,7 @@ function review(
       values: result,
     };
     writing = true;
-    $("logControls").inert = true;
+    $("reviewBar").inert = $("logControls").inert = true;
     try {
       if (deleting) await removeMeal(id);
       else await saveMeal(record);
@@ -1305,11 +1380,11 @@ function review(
       return;
     } finally {
       writing = false;
-      $("logControls").inert = false;
+      $("reviewBar").inert = $("logControls").inert = false;
       update();
     }
     if (manualEntry) keepDraft(null);
-    reset();
+    clearReview();
     await openDay((deleting ? entry.when : date).slice(0, 10));
   }
   $("log").onclick = () => commit(false);
@@ -1359,6 +1434,7 @@ function review(
     if (manualEntry) saveOpenDraft();
     else if (changed() && !confirm("Discard your unsaved changes?")) return;
     leave();
+    if (newScan) openAdd();
   };
   update();
   show("review");
@@ -1410,67 +1486,79 @@ function manual(when) {
     { when },
   );
 }
-$("manualAdd").onclick = () => manual(localTime());
-$("openHistory").onclick = () => openDay(today());
+$("manualAdd").onclick = () => manual(logTime());
 $("today").onclick = () => openDay(today());
-$("dayView").onclick = () => openDay($("day").value);
+$("dayView").onclick = () =>
+  openDay(screen === "history" && $("weekly").hidden ? today() : $("day").value);
 $("weekView").onclick = () => openDay($("day").value, true);
 $("thisWeek").onclick = () => openDay(today(), true);
 function movePeriod(direction) {
   const week = !$("weekly").hidden;
-  openDay(shiftDay($("day").value, direction * (week ? 7 : 1)), week);
+  const day = shiftDay($("day").value, direction * (week ? 7 : 1));
+  if (day.length === 10 && day >= $("day").min && day <= $("day").max)
+    openDay(day, week);
 }
 $("prev").onclick = () => movePeriod(-1);
 $("next").onclick = () => movePeriod(1);
-$("day").onchange = () => openDay($("day").value || today());
+$("day").onclick = () => $("day").showPicker?.();
+$("day").onchange = () => {
+  const day = $("day");
+  openDay(day.validity.valid ? day.value : today(), !$("weekly").hidden);
+};
 
-async function refreshToday() {
-  try {
-    const rows = (await listMeals()).filter(
-      (e) => e.when.slice(0, 10) === today(),
-    );
-    $("todayKcal").textContent = rows.length
-      ? calorieText(rows) +
-        " · " +
-        rows.length +
-        (rows.length === 1 ? " meal" : " meals")
-      : "No meals yet";
-  } catch {
-    $("todayKcal").textContent = "Log unavailable";
-  }
-}
+// Leave vertical scrolling, pinch gestures and taps on meal rows alone.
+let swipe;
+$("history").onpointerdown = (event) => {
+  swipe = event.isPrimary ? event : null;
+};
+$("history").onpointercancel = () => (swipe = null);
+$("history").onpointerup = (event) => {
+  const start = swipe;
+  swipe = null;
+  if (!start || start.pointerId !== event.pointerId) return;
+  const dx = event.clientX - start.clientX;
+  const dy = event.clientY - start.clientY;
+  if (Math.abs(dx) >= 55 && Math.abs(dx) > Math.abs(dy) * 1.5)
+    movePeriod(dx > 0 ? -1 : 1);
+};
+
 let loadId = 0;
+let lastToday = today();
 async function openDay(day, week = false) {
   const ticket = ++loadId;
-  $("dayView").setAttribute("aria-pressed", String(!week));
-  $("weekView").setAttribute("aria-pressed", String(week));
-  $("dayDetails").hidden = $("day").hidden = week;
-  $("weekly").hidden = $("weekRange").hidden = !week;
+  lastToday = today();
+  const dates = week ? weekDates(day) : [day];
+  const short = (date) => new Date(date + "T12:00").toLocaleDateString("en-GB", {
+    weekday: week ? undefined : "short", day: "numeric", month: "short",
+  });
+  $("diaryTitle").textContent = week ? "Trends" : "Diary";
+  const years = [...new Set(dates.map((date) => date.slice(0, 4)))];
+  $("periodTitle").textContent = week ? years.join(" – ") : dateLabel(day);
+  $("periodLabel").textContent = week
+    ? short(dates[0]) + " – " + short(dates[6]) : short(day);
+  $("dayDetails").hidden = week;
+  $("weekly").hidden = !week;
+  $("today").hidden = week;
+  $("thisWeek").hidden = !week;
+  $("today").disabled = day === today();
+  $("thisWeek").disabled = dates.includes(today());
   $("prev").setAttribute("aria-label", week ? "Previous week" : "Previous day");
   $("next").setAttribute("aria-label", week ? "Next week" : "Next day");
-  $("editProfile").disabled = true;
   $("weekChart").replaceChildren();
   $("day").value = day;
   $("entries").replaceChildren();
   $("daily").replaceChildren();
-  $("mealHeading").textContent =
-    day === today() ? "Today’s meals" : dateLabel(day);
-  $("today").hidden = day === today();
+  $("mealCount").textContent = "";
   show("history");
   try {
     const [all, record] = await Promise.all([listMeals(), loadTargets()]);
     if (ticket !== loadId || screen !== "history") return;
-    $("editProfile").textContent = record ? "Edit profile" : "Set up targets";
-    $("editProfile").onclick = () =>
-      editProfile(record, () => openDay(day, week));
-    $("editProfile").disabled = false;
     const groups = new Map();
     for (const entry of all) {
       const date = entry.when.slice(0, 10);
       if (!groups.has(date)) groups.set(date, []);
       groups.get(date).push(entry);
     }
-    const dates = week ? weekDates(day) : [day];
     const rows = dates.flatMap((date) => groups.get(date) ?? []);
     if (week) renderWeek(dates, groups, day, today(), openDay, Boolean(record));
     if (record) {
@@ -1482,24 +1570,39 @@ async function openDay(day, week = false) {
       $("daily").append(card);
     }
     if (week) return;
+    $("mealCount").textContent = rows.length + " logged";
     if (!rows.length) {
-      if (!record)
-        $("entries").append(make("p", "No meals logged for this day."));
+      const empty = make("div", null, "emptyDiary");
+      const bowl = make("img");
+      bowl.src = "bowl.svg";
+      bowl.alt = "";
+      if (!record) empty.append(bowl, make("strong", "No meals yet"));
+      empty.append(make("p", "Tap + to add a meal."));
+      $("entries").append(empty);
     } else {
       for (const row of rows) {
-        $("entries").append(
-          listButton(
-            row.food.name,
-            row.when.slice(11, 16) + " · " + serving(row),
-            calorieText([row]),
-            () => review(structuredClone(row.food), { entry: row }),
-          ),
+        const time = row.when.slice(11, 16);
+        const button = listButton(
+          row.food.name,
+          time + " · " + serving(row),
+          calorieText([row]),
+          () => review(structuredClone(row.food), { entry: row }),
         );
+        const symbol = time < "11" ? "sun" : time < "15" ? "bowl"
+          : time < "18" ? "apple" : "moon";
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        const use = document.createElementNS(icon.namespaceURI, "use");
+        use.setAttribute("href", "#" + symbol);
+        icon.setAttribute("aria-hidden", "true");
+        icon.classList.add(symbol);
+        icon.append(use);
+        button.prepend(icon);
+        $("entries").append(button);
       }
     }
   } catch {
     if (ticket === loadId && screen === "history")
-      message("Couldn’t open history. Check that site storage is enabled.");
+      message("Couldn’t open your diary. Check that site storage is enabled.");
   }
 }
 $("products").onclick = () => openLibrary();
@@ -1511,7 +1614,7 @@ async function openLibrary(query = "") {
   const list = $("libraryList");
   list.replaceChildren();
   function back(filter) {
-    reset();
+    clearReview();
     openLibrary(filter);
   }
   function editFood(original) {
@@ -1574,24 +1677,25 @@ async function openLibrary(query = "") {
     message("Couldn’t open your food library.");
   }
 }
-refreshToday();
+openDay(today());
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
-  if (screen === "start") refreshToday();
   if (screen === "review") displayMealDay();
-  if (screen === "history" && !$("profileDialog").open)
-    openDay($("day").value, !$("weekly").hidden);
+  if (screen === "history" && !document.querySelector("dialog[open]") && !pending)
+    openDay($("day").value === lastToday ? today() : $("day").value, !$("weekly").hidden);
 });
 const safeToReplace = () =>
   !pending &&
   !writing &&
+  !addSheet.open &&
+  !$("mealDialog").open &&
   !$("profileDialog").open &&
   screen !== "viewfinder" &&
   screen !== "send" &&
   screen !== "review";
 window.addEventListener("plate-corrections", () => {
-  refreshToday();
-  if (screen === "history") openDay($("day").value, !$("weekly").hidden);
+  if (screen === "history" && !document.querySelector("dialog[open]") && !pending)
+    openDay($("day").value, !$("weekly").hidden);
 });
 const backupBusy = setupBackups(safeToReplace, reset);
 setupUpdates(() => safeToReplace() && !backupBusy());

@@ -10,6 +10,7 @@ async (page) => {
   const check = (v, m) => {
     if (!v) throw Error(m);
   };
+  await page.click("#addMeal");
   await click("manualAdd");
   await el("manualHint").filter({ hasText: "one nutrient" }).waitFor();
   check(
@@ -18,8 +19,9 @@ async (page) => {
     ),
     "empty form overflow",
   );
-  await click("back");
-  check(await el("draftBadge").isHidden(), "empty draft retained");
+  await click("discard");
+  check(await el("draftBadge").evaluate(n => n.hidden), "empty draft retained");
+  await page.click("#addMeal");
   await click("manualAdd");
   await el("entryName").fill("Lunch");
   check((await autosaved()).name === "Lunch", "name not saved while typing");
@@ -38,11 +40,13 @@ async (page) => {
   const day = await el("mealDay").inputValue();
   check((await autosaved()).day === day, "date change not autosaved");
   await page.reload();
+  await page.click("#addMeal");
   await click("manualAdd");
   check((await field("Saturated fat g").inputValue()) === "4,2", "interrupted draft");
-  await click("back");
-  await el("draftBadge").waitFor();
+  await click("discard");
+  check(await el("draftBadge").evaluate(n => !n.hidden), "missing resume badge");
   await page.reload();
+  await page.click("#addMeal");
   await click("manualAdd");
   check(
     (await el("entryName").inputValue()) === "Lunch" &&
@@ -69,24 +73,26 @@ async (page) => {
   check(await el("review").isVisible(), "ignored cancelled discard");
   await click("log");
   await page.locator("#entries button").first().waitFor();
-  await click("back");
-  check(await el("draftBadge").isHidden(), "logged draft kept");
+  check(await el("draftBadge").evaluate(n => n.hidden), "logged draft kept");
+  await page.click("#addMeal");
   await click("manualAdd");
   check((await el("entryName").inputValue()) === "", "old name");
   await field("Calories kcal").fill("170");
-  await click("back");
+  await click("discard");
+  await page.click("#addMeal");
   await click("manualAdd");
   await page.evaluate(() => {
     window.confirm = () => true;
   });
   await click("discardDraft");
+  await page.click("#addMeal");
   await click("manualAdd");
   check((await field("Calories kcal").inputValue()) === "", "discard failed");
   await el("entryName").fill("Only save");
   await field("Calories kcal").fill("200");
   await click("saveFood");
   await el("saveNote").filter({ hasText: "Saved to library" }).waitFor();
-  await click("back");
-  check(await el("draftBadge").isHidden(), "saved draft kept");
+  await click("discard");
+  check(await el("draftBadge").evaluate(n => n.hidden), "saved draft kept");
   return { passed: true };
-};
+}

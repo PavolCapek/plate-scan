@@ -69,4 +69,4 @@ async (page) => {
       throw Error("unsafe replay");
     return { passed: true };
   });
-};
+}

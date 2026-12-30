@@ -16,7 +16,8 @@ async (page) => {
     );
   });
   if (!locked) throw Error("Missing viewport or gesture limits");
-  for (const button of ["#describe", "#setup"]) {
+  for (const button of ["#describe", "#scanSetup"]) {
+    await page.click(button === "#describe" ? "#addMeal" : "#setup");
     await page.click(button);
     const dialog = page.locator("dialog[open]");
     const blurred = await dialog.evaluate((el) => {
@@ -28,4 +29,4 @@ async (page) => {
     if (!blurred) throw Error("Missing backdrop blur for " + button);
     await dialog.evaluate((el) => el.close());
   }
-};
+}

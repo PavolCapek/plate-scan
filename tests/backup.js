@@ -215,7 +215,7 @@ async (page) => {
     .filter({ hasText: "No new corrections" })
     .waitFor();
   await click("backupClose");
-  await page.locator(".close").click();
+  await page.locator("#dayView").click();
   await page.context().setOffline(true);
   await page.evaluate(() => diary.saveMeal({ ...entry, id: "second" }));
   await page.context().setOffline(false);
@@ -316,4 +316,4 @@ async (page) => {
     cloud: await page.evaluate(() => stats),
     offline: true,
   };
-};
+}

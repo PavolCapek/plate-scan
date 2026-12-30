@@ -48,6 +48,7 @@ async (page) => {
       },
     });
   });
+  await page.click("#addMeal");
   await click("describe");
   await el("mealLibrary").selectOption("Milk");
   await el("mealLibrary").selectOption("Cereal");
@@ -59,8 +60,8 @@ async (page) => {
   await click("log");
   await page.locator("#entries button").first().click();
   await el("amounts").filter({ hasText: "200 kcal" }).waitFor();
-  await click("back");
-  await click("back");
+  await click("discard");
+  await page.click("#addMeal");
   await click("describe");
   await el("mealLibrary").selectOption("Cereal");
   await el("description").fill("A banana");

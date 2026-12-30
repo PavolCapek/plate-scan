@@ -99,6 +99,11 @@ export function limitRow(card, key, values, partial, targets, weekly) {
 export function progressCard(rows, targets, weekly) {
   const { values, partial } = dayTotals(rows);
   const card = element("div", null, "panel progressCard");
+  const macros = element("div", null, "macros");
+  const extra = element("details");
+  extra.append(element("summary", "Fibre, sugars & saturated fat"));
+  if (!weekly) card.classList.add("dayProgress");
+  let section = card;
   for (const key of [
     "kcal",
     "protein",
@@ -109,8 +114,16 @@ export function progressCard(rows, targets, weekly) {
     "freeSugar",
     "sugar",
   ]) {
+    if (!weekly && key === "protein") {
+      card.append(macros);
+      section = macros;
+    }
+    if (!weekly && key === "fibre") {
+      card.append(extra);
+      section = extra;
+    }
     if (key === "saturated" || key === "freeSugar") {
-      limitRow(card, key, values, partial, targets, weekly);
+      limitRow(section, key, values, partial, targets, weekly);
       continue;
     }
     const n = values[key],
@@ -142,7 +155,9 @@ export function progressCard(rows, targets, weekly) {
         );
       }
     } else line.append(element("span", label), amount);
-    card.append(line);
+    const parent = section === macros ? element("div") : section;
+    if (section === macros) macros.append(parent);
+    parent.append(line);
     if (goal == null) continue;
     const track = element("div", null, "track");
     track.setAttribute("aria-hidden", "true");
@@ -151,8 +166,9 @@ export function progressCard(rows, targets, weekly) {
       fill.style.width = Math.min(100, (n / goal) * 100) + "%";
       track.append(fill);
     }
-    card.append(track);
+    parent.append(track);
   }
+  if (extra.querySelector(".limitExcess")) extra.open = true;
   if (partial.length)
     card.append(
       element("small", "* Partial total. Only known amounts are included."),
@@ -177,11 +193,6 @@ const shortDate = (date, year) =>
   });
 
 export function renderWeek(dates, groups, selected, today, openDay, hasTargets) {
-  $("weekRange").textContent =
-    shortDate(dates[0], dates[0].slice(0, 4) !== dates[6].slice(0, 4)) +
-    " – " +
-    shortDate(dates[6], true);
-  $("thisWeek").hidden = dates.includes(today);
   const days = dates.map((date) => {
     const rows = groups.get(date) ?? [];
     const { values, partial } = dayTotals(rows);

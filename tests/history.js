@@ -80,7 +80,7 @@ async (page) => {
   await wait("#entries button");
   check((await summary()).includes("301 kcal"), "logged adjusted full meal");
   await page.reload();
-  await el("openHistory").click();
+  await el("dayView").click();
   await wait("#entries button");
   check((await meals().count()) === 1, "one saved after reload");
   await meals().first().click();
@@ -91,7 +91,6 @@ async (page) => {
     (await meals().count()) === 1 && (await summary()).includes("151 kcal"),
     "edit in place",
   );
-  await click("Back");
   await scan({
     kind: "label",
     name: "Test whey",
@@ -117,16 +116,14 @@ async (page) => {
   );
   await click("Save changes");
   await wait("#entries button");
-  await click("Back");
-  await click("Food library");
+  await click("Library");
   await wait("#libraryList button");
   check(
     (await page.locator("#libraryList .listItem").count()) === 1 &&
       !(await el("libraryList").innerText()).includes("Test whey"),
     "logging or editing a label added it to the library",
   );
-  await click("Back");
-  await el("openHistory").click();
+  await el("dayView").click();
   await el("entries").getByText("Test whey").click();
   await click("Save to library");
   await el("saveNote")
@@ -134,8 +131,7 @@ async (page) => {
     .waitFor();
   await click("Cancel");
   await wait("#entries button");
-  await click("Back");
-  await click("Food library");
+  await click("Library");
   await wait("#libraryList button");
   await el("libraryList").getByText("Test plate").click();
   check(
@@ -197,8 +193,8 @@ async (page) => {
   await click("Today");
   await wait("#entries button");
   check((await summary()).includes("268 kcal"), "other day not changed");
-  await click("Back");
-  await click("Manual entry");
+  await click("Add meal");
+  await click("Manual");
   await el("entryName").fill("Milk");
   await page.getByRole("textbox", { name: "Calories kcal" }).fill("120");
   await click("Log meal");
@@ -216,4 +212,4 @@ async (page) => {
   );
   check(!errors.length, JSON.stringify(errors));
   return { passed: true, errors, summary: await summary() };
-};
+}

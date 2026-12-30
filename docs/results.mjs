@@ -45,7 +45,7 @@ export function waitForResult(scan, status, receive) {
       if (!session?.code) {
         status(
           "manual",
-          "Use the copied result. Connect Cloudflare in Setup for automatic import.",
+          "Use the copied result. Connect Cloudflare in Settings for automatic import.",
         );
         return stop();
       }
@@ -76,7 +76,7 @@ export function waitForResult(scan, status, receive) {
       if (response.status === 401) {
         status(
           "manual",
-          "Automatic import is disconnected. Import the copied result or reconnect in Setup.",
+          "Automatic import is disconnected. Import the copied result or reconnect in Settings.",
         );
         return stop();
       }

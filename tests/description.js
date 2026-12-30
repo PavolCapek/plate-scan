@@ -17,6 +17,7 @@ async (page) => {
   await page.reload();
   const scale = await page.evaluate(() => visualViewport.scale);
   async function openDescription(button) {
+    if (button === "#describe") await page.click("#addMeal");
     await page.click(button);
     const ready = await page
       .locator("#description")
@@ -84,4 +85,4 @@ async (page) => {
     .filter({ visible: true })
     .waitFor();
   await page.getByText(/175 g/).first().waitFor();
-};
+}

@@ -2,6 +2,7 @@ async (page) => {
   page.setDefaultTimeout(6000);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.click("#setup");
+  await page.click("#scanSetup");
   await page.click("#autoShortcut");
   await page.locator("#shortcutStatus").filter({ hasText: "Connect Cloudflare" }).waitFor();
   await page.evaluate(async () => {

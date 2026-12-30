@@ -74,7 +74,7 @@ async (page) => {
       });
     }
   });
-  await el("openHistory").click();
+  await el("dayView").click();
   await summary("1545 kcal");
   check(
     (await el("daily").innerText()).includes("Free sugar (est.)"),
@@ -94,6 +94,7 @@ async (page) => {
     ),
     "weekly bar overlaps grams",
   );
+  await el("setup").click();
   await el("editProfile").click();
   await field("sex").selectOption("male");
   await field("age").fill("18");
@@ -144,6 +145,7 @@ async (page) => {
   );
   await page.locator("#weekChart button").nth(3).click();
   await summary("860 left");
+  await page.locator("#daily summary").click();
   await summary("90 g reference");
   check(await el("daily").locator(".track").count() === 8, "daily tracks");
   const width = await el("daily").locator(".track.sugar div").evaluate(n => parseFloat(n.style.width));
@@ -164,10 +166,12 @@ async (page) => {
       .evaluate((n) => n.offsetWidth > 50),
     "progress bars",
   );
+  await el("setup").click();
   await el("editProfile").click();
   await field("weight").fill("90");
   await el("cancelProfile").click();
   await el("editProfile").click();
+  await field("weight").waitFor();
   check((await field("weight").inputValue()) === "80", "cancel");
   await field("goal").selectOption("maintain");
   await field("eligible").check();
@@ -206,10 +210,11 @@ async (page) => {
   await page.context().setOffline(true);
   try {
     await page.reload();
-    await el("openHistory").click();
+    await el("dayView").click();
     await summary("2,672 kcal");
     await el("weekView").click();
     await summary("17,903 kcal");
+    await el("setup").click();
     await el("editProfile").click();
     await fit();
     await el("cancelProfile").click();

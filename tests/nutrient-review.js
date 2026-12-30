@@ -28,6 +28,7 @@ async (page) => {
       }) },
     });
   });
+  await page.click("#addMeal");
   await el("describe").click();
   await el("description").fill("Rice and cake");
   await el("submitDescription").click();
@@ -67,7 +68,7 @@ async (page) => {
   await el("log").click();
   await checkText("daily", "22.5 / 20 g limit");
   check(!(await el("daily").innerText()).includes("At least"), "partial after correction");
-  await el("back").click();
+  await page.click("#addMeal");
   await el("manualAdd").click();
   await field("Fat g").fill("0");
   await field("Saturated fat g").fill("2");
@@ -76,4 +77,4 @@ async (page) => {
   check(await el("nutritionChecks").isHidden(), "stale warning");
   check(!errors.length, JSON.stringify(errors));
   return { passed: true };
-};
+}

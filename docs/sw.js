@@ -1,4 +1,4 @@
-const release = "2.11.0";
+const release = "2.12.0";
 const cache = "plate-scan-release-" + release;
 const assets = [
   "./",

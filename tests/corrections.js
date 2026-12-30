@@ -125,4 +125,4 @@ async (page) => {
       throw Error("unsafe merge");
     return { passed: true, receipt };
   }, values);
-};
+}

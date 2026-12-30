@@ -1,4 +1,4 @@
-export const version = "2.11.0";
+export const version = "2.12.0";
 
 export function setupUpdates(canReload) {
   const byId = (id) => document.getElementById(id);
@@ -36,7 +36,7 @@ export function setupUpdates(canReload) {
           "Plate Scan " + version + " is now running.",
         );
     } catch {
-      // The version is still visible in Setup if Cache Storage is unavailable.
+      // The version is still visible in Settings if Cache Storage is unavailable.
     }
   }
   confirmUpgrade();

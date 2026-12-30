@@ -36,7 +36,7 @@ async (page) => {
   const fat = page
     .locator("#daily .limitGroup")
     .filter({ hasText: "Saturated fat" });
-  await click("openHistory");
+  await click("dayView");
   await click("weekView");
   await fat.filter({ hasText: "17.2* g" }).waitFor();
   check((await fat.innerText()).includes("Share unavailable"), "partial week");
@@ -59,14 +59,17 @@ async (page) => {
     );
   });
   await click("dayView");
+  await page.locator("#daily summary").click();
   await fat.filter({ hasText: "— / 30 g limit" }).waitFor();
   check(await page.locator("#daily .track").count() === 8, "missing nutrient tracks");
   await click("prev");
+  await page.locator("#daily summary").click();
   await fat.filter({ hasText: "17.2 / 20 g limit" }).waitFor();
   const width = () =>
     fat.locator(".track div").evaluate((el) => parseFloat(el.style.width));
   check(Math.abs((await width()) - 86) < 0.01, "historical day scale");
   await click("prev");
+  await page.locator("#daily summary").click();
   await fat.filter({ hasText: "0 / 20 g limit" }).waitFor();
   await click("weekView");
   await fat.filter({ hasText: "17.2* / 180 g limit" }).waitFor();

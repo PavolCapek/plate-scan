@@ -94,28 +94,12 @@ header,
   gap: 10px;
 }
 header {
-  margin-bottom: 24px;
-}
-#home {
-  font-size: 21px;
+  margin-bottom: 20px;
+  justify-content: flex-start;
+  font-size: 17px;
+  letter-spacing: -0.5px;
   font-weight: 650;
-  letter-spacing: -0.7px;
-  color: var(--ink);
-  gap: 10px;
 }
-#setup,
-.historyLink,
-.pair button {
-  font-weight: 500;
-}
-#setup {
-  font-size: 15px;
-  gap: 5px;
-}
-#setup svg {
-  width: 18px;
-}
-.hero,
 .preview {
   height: clamp(174px, 31svh, 302px);
   display: grid;
@@ -123,13 +107,6 @@ header {
   overflow: hidden;
   border-radius: 8px;
 }
-.hero {
-  background: radial-gradient(ellipse at 50% 35%, var(--surface), var(--tint));
-}
-.hero img {
-  filter: saturate(0.72) drop-shadow(0 6px 6px #13192210);
-}
-.hero img,
 .preview video,
 .preview img {
   width: 100%;
@@ -157,7 +134,6 @@ header {
   padding-inline: 5px;
 }
 #viewfinder,
-#start,
 #send {
   text-align: center;
 }
@@ -169,9 +145,6 @@ h1 {
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-#start h1 {
-  margin-top: 24px;
-}
 p,
 li,
 #elapsed {
@@ -182,10 +155,6 @@ li,
 p {
   margin: 10px auto 22px;
   text-wrap: pretty;
-}
-#start p {
-  max-width: 324px;
-  line-height: 1.5;
 }
 .primary,
 .secondary,
@@ -423,17 +392,6 @@ dialog > a + p {
     margin-top: 3vh;
   }
 }
-@media (max-height: 740px) {
-  header {
-    margin-bottom: 14px;
-  }
-  .hero {
-    height: 26svh;
-  }
-  #start h1 {
-    margin-top: 18px;
-  }
-}
 @media (max-width: 355px) {
   main {
     padding-inline: 14px;
@@ -450,7 +408,6 @@ dialog > a + p {
   }
 }
 
-.today,
 .notice,
 .version,
 .dateNav {
@@ -459,47 +416,6 @@ dialog > a + p {
   justify-content: space-between;
   gap: 10px;
 }
-.today {
-  width: 100%;
-  margin-bottom: 16px;
-  text-align: left;
-  background: var(--tint);
-  padding: 14px 16px;
-  box-shadow: inset 0 0 0 1px #8797af26;
-  border-radius: 8px;
-}
-.today .eyebrow {
-  display: block;
-  font-size: 10px;
-  letter-spacing: 1.9px;
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-.today strong {
-  color: var(--ink);
-  font-weight: 600;
-  font-size: 18px;
-  letter-spacing: -0.45px;
-}
-.historyLink {
-  display: flex;
-  align-items: center;
-  font-size: 15px;
-  gap: 3px;
-}
-.historyLink svg {
-  width: 16px;
-}
-header {
-  margin-bottom: 14px;
-}
-.hero {
-  height: clamp(142px, 23svh, 212px);
-}
-#start h1 {
-  margin-top: 18px;
-}
-#start p,
 #cameraHint {
   margin-bottom: 10px;
 }
@@ -510,11 +426,6 @@ header {
 }
 #photoNote::placeholder {
   color: var(--muted);
-}
-.actions button {
-  color: var(--ink);
-  justify-content: center;
-  text-align: center;
 }
 #logControls {
   margin: 18px 0;
@@ -549,7 +460,8 @@ header {
   background: var(--soft);
   border-radius: 8px;
 }
-#mealDayPicker {
+#mealDayPicker,
+#periodPicker {
   position: relative;
   display: grid;
   place-items: center;
@@ -557,10 +469,12 @@ header {
   font-weight: 600;
   color: var(--accent);
 }
-#mealDayPicker:focus-within {
+#mealDayPicker:focus-within,
+#periodPicker:focus-within {
   outline: 2px solid var(--accent);
 }
-#mealDay {
+#mealDay,
+#day {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -573,9 +487,6 @@ header {
   padding: 0 4px;
   text-align: center;
   border-radius: 8px;
-}
-#log {
-  margin-top: 16px;
 }
 #logControls .danger {
   color: var(--error);
@@ -618,29 +529,9 @@ header {
 #library p {
   margin: 10px 0 16px;
 }
-.dateNav {
-  margin: 14px 0;
-  background: var(--tint);
-  border-radius: 11px;
-  padding: 4px 6px;
-}
-.dateNav button {
-  width: 44px;
-  background: var(--surface);
-  border-radius: 11px;
-}
 #mealPrev svg,
 #prev svg {
   transform: rotate(180deg);
-}
-#day {
-  border: none;
-  background: none;
-  min-width: 0;
-  font-weight: 600;
-  max-width: 65%;
-  color: var(--accent);
-  text-align: center;
 }
 .breakdown .row:first-child {
   margin: 0 0 14px;
@@ -711,12 +602,6 @@ header {
 @media (max-width: 355px) {
   .listItem {
     font-size: 14px;
-  }
-  .today strong {
-    font-size: 16px;
-  }
-  .actions button {
-    padding-inline: 6px;
   }
 }
 #amounts,
@@ -877,33 +762,6 @@ header {
   }
 }
 
-.historyTools {
-  margin-top: 10px;
-  font-size: 15px;
-}
-.period {
-  display: flex;
-  flex: 1;
-  background: var(--tint);
-  padding: 3px;
-  border-radius: 11px;
-}
-.period button {
-  flex: 1;
-  border-radius: 11px;
-}
-.period [aria-pressed="true"] {
-  background: var(--surface);
-  box-shadow: 0 1px 3px #20263326;
-  font-weight: 750;
-}
-#editProfile {
-  padding: 0 4px;
-}
-#weekRange {
-  text-align: center;
-  font-size: 15px;
-}
 #weekly .between {
   min-height: 44px;
 }
@@ -1223,21 +1081,14 @@ dialog {
   min-height: 44px;
   border-radius: 11px;
 }
-#back {
-  font-size: 18px;
-  gap: 4px;
-}
-#back svg {
-  transform: rotate(180deg);
-}
 main:has(.manualEntry:not([hidden])) {
   padding-top: calc(env(safe-area-inset-top) + 6px);
-  padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
+  --dock-space: calc(60px + env(safe-area-inset-bottom));
 }
 main:has(.manualEntry:not([hidden])) header {
-  margin-bottom: 4px;
+  display: none;
 }
-.manualEntry :is(#foodName, #elapsed, #discard),
+.manualEntry :is(#foodName, #elapsed),
 .manualEntry #portion h2 {
   display: none;
 }
@@ -1272,11 +1123,6 @@ main:has(.manualEntry:not([hidden])) header {
 .manualEntry #logControls > * {
   margin: 0;
   grid-column: 1/-1;
-}
-.manualEntry #logControls :is(#log, #saveFood) {
-  grid-column: auto;
-  min-height: 48px;
-  font-size: 16px;
 }
 .manualEntry #saveNote:empty {
   display: none;
@@ -1411,10 +1257,6 @@ main:has(.manualEntry:not([hidden])) header {
 @media (max-height: 650px) {
   main:has(.manualEntry:not([hidden])) {
     padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  main:has(.manualEntry:not([hidden])) header {
-    margin-bottom: 0;
   }
   .manualEntry #portion .numberRow {
     margin-top: 1px;
@@ -1422,4 +1264,297 @@ main:has(.manualEntry:not([hidden])) header {
   .manualEntry #logControls {
     gap: 4px;
   }
+}
+
+/* The document scrolls behind the dock. Reserve space for its last row. */
+:root {
+  --safe-bottom: max(10px, env(safe-area-inset-bottom));
+  --dock-space: calc(80px + var(--safe-bottom));
+}
+:root:has(#periodBar:not([hidden])) {
+  --dock-space: calc(144px + var(--safe-bottom));
+}
+html {
+  scroll-padding-bottom: var(--dock-space);
+}
+body:has(#navigation:not([hidden])) main,
+main:has(#review:not([hidden])) {
+  padding-bottom: var(--dock-space);
+}
+.dock,
+#start {
+  position: fixed;
+  inset: auto 0 0;
+  width: min(100%, 480px);
+  margin: 0 auto;
+  padding: 9px 12px var(--safe-bottom);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 16px #20263306;
+  z-index: 3;
+}
+#tabs,
+#reviewBar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#tabs button {
+  min-width: 0;
+  flex: 1;
+  gap: 4px;
+  flex-direction: column;
+  height: 55px;
+  border-radius: 17px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  position: relative;
+}
+#tabs button[aria-current] {
+  background: var(--tint);
+  font-weight: 700;
+  color: var(--ink);
+}
+#tabs svg {
+  width: 23px;
+  height: 23px;
+}
+#tabs #addMeal {
+  flex: 0 0 54px;
+  height: 54px;
+  border-radius: 50%;
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: 0 4px 10px #25395e21;
+}
+#addMeal svg {
+  width: 28px;
+  height: 28px;
+}
+#start #addMeal svg {
+  transform: rotate(45deg);
+}
+#setup.needsBackup::after {
+  position: absolute;
+  top: 6px;
+  right: 12%;
+}
+#reviewBar {
+  gap: 8px;
+}
+#reviewBar button {
+  margin: 0;
+  flex: 1;
+  border-radius: 13px;
+  min-height: 48px;
+}
+#reviewBar #discard {
+  background: var(--soft);
+}
+#start {
+  text-align: center;
+  border-radius: 26px 26px 0 0;
+  max-height: 96dvh;
+  padding-top: 20px;
+}
+#start > small {
+  display: block;
+  margin: 12px 4px;
+  color: var(--muted);
+}
+#addDates button {
+  justify-content: center;
+}
+#addDates [aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+#noteSlot {
+  margin-top: 14px;
+}
+#addOptions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+#addOptions button {
+  flex-direction: column;
+  border-radius: 15px;
+  min-height: 84px;
+}
+#addOptions button:not(.primary) {
+  background: var(--soft);
+}
+#addOptions svg {
+  width: 25px;
+  height: 25px;
+}
+#history, #history button {
+  touch-action: pan-y;
+}
+#history {
+  min-height: calc(100dvh - var(--dock-space) - 100px - env(safe-area-inset-top));
+}
+.dateNav {
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  gap: 5px;
+}
+.dateNav button,
+#periodPicker {
+  background: var(--soft);
+  border-radius: 13px;
+  min-width: 44px;
+  min-height: 44px;
+}
+#periodPicker {
+  flex: 1;
+  font-size: clamp(12px, 3.6vw, 15px);
+}
+#day {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+#today,
+#thisWeek {
+  color: var(--bar);
+  font-size: 13px;
+  padding-inline: 8px;
+}
+#periodTitle,
+#mealCount {
+  color: var(--muted);
+  font-size: 14px;
+}
+#entries, #history .panel, #weekly {
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+#weekly {
+  margin: 14px 0;
+  padding: 6px 12px 14px;
+}
+#entries {
+  margin-top: 10px;
+  padding-inline: 13px;
+}
+#entries .listItem:last-child {
+  border: none;
+}
+#entries .listItem {
+  font-size: 15px;
+}
+#entries .end {
+  font-size: 14px;
+}
+.emptyDiary {
+  text-align: center;
+  padding-top: 15px;
+}
+.emptyDiary img {
+  display: block;
+  margin: 0 auto 10px;
+  width: 144px;
+}
+.emptyDiary p {
+  margin-top: 4px;
+}
+#dayDetails {
+  margin-top: 18px;
+}
+#review.manualEntry #reviewBar {
+  padding-block: 4px max(4px, env(safe-area-inset-bottom));
+}
+main:has(.manualEntry:not([hidden])) #reviewBar button {
+  font-size: 14px;
+}
+.dayProgress > .between:first-child,
+#history:has(#weekly[hidden]) .breakdown .row:first-child {
+  background: url("bowl.svg") right center / 30% 100% no-repeat;
+  padding-right: 31%;
+  min-height: 76px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+.dayProgress > .between:first-child::before {
+  content: "Calories";
+  font-weight: 600;
+}
+.dayProgress > .between:first-child b,
+#history:has(#weekly[hidden]) .breakdown .row:first-child b {
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+.dayProgress details {
+  margin-top: 6px;
+}
+.dayProgress summary {
+  font-size: 14px;
+  padding-bottom: 0;
+}
+.dayProgress details[open] summary {
+  margin-bottom: 14px;
+}
+.macros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.macros .between {
+  display: block;
+  line-height: 1.6;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.macros span {
+  display: block;
+}
+.macros > :nth-child(2) .track div {
+  background: var(--limit);
+}
+.macros > :nth-child(3) .track div {
+  background: #599381;
+}
+#entries svg {
+  padding: 8px;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+}
+.sun { background: #fff1d9; color: #996623; }
+.bowl { background: #e7f2e8; color: #407356; }
+.apple { background: #f1eafb; color: #73539b; }
+.moon { background: #e6eff9; color: #496180; }
+#entries .listItem span:first-of-type {
+  flex: 1;
+}
+@media (max-width: 360px) {
+  #entries .listItem {
+    font-size: 14px;
+    gap: 7px;
+  }
+  #entries svg {
+    width: 32px;
+    height: 32px;
+    padding: 6px;
+  }
+  .macros {
+    gap: 5px;
+  }
+  .macros .between {
+    font-size: 12px;
+  }
+}
+#scanHelp {
+  margin-left: auto;
+  font-size: 14px;
+}
+:root[data-theme="dark"] #entries svg {
+  background: var(--tint);
+  color: var(--accent);
 }

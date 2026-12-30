@@ -111,7 +111,7 @@ async (page) => {
         JSON.stringify(version === 3 ? original.targets : undefined)
       )
         throw Error("profile or target history changed during upgrade");
-      await diary.locator("#openHistory").click();
+      await diary.locator("#dayView").click();
       await diary.locator("#day").fill("2026-01-01");
       await diary.locator("#day").dispatchEvent("change");
       await diary

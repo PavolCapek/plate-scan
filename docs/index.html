@@ -40,9 +40,17 @@
         <symbol id="arrow" viewBox="0 0 24 24">
           <path d="m9 6 6 6-6 6" />
         </symbol>
-        <symbol id="help" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M9 9a3 3 0 1 1 4.5 2.6c-1.5.8-1.5 1-1.5 2m0 3h.01" />
+        <symbol id="sun" viewBox="0 0 24 24">
+          <path d="M3 17h18M6 21h12M6 17a6 6 0 0 1 12 0M12 3v4M3 8l3 3M21 8l-3 3"/>
+        </symbol>
+        <symbol id="bowl" viewBox="0 0 24 24">
+          <path d="M2 11h20q-2 9-10 9T2 11ZM5 11q0-6 6-4l1 4M12 10q0-7 7-7 0 7-7 7Z"/>
+        </symbol>
+        <symbol id="apple" viewBox="0 0 24 24">
+          <path d="M12 8c-6-4-10 0-8 6s4 8 8 6c4 2 6 0 8-6s-2-10-8-6ZM12 7q0-5 5-5-1 5-5 5Z"/>
+        </symbol>
+        <symbol id="moon" viewBox="0 0 24 24">
+          <path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z"/>
         </symbol>
         <symbol id="undo" viewBox="0 0 24 24">
           <path d="M9 4 4 9l5 5M4 9h10a5.5 5.5 0 0 1 0 11h-4" />
@@ -51,64 +59,14 @@
     </svg>
     <main>
       <header>
-        <button id="home" aria-label="Plate Scan home">
-          <img src="icon.svg" width="34" height="34" alt="" />Plate Scan
-        </button>
-        <button id="back" hidden>
-          <svg aria-hidden="true"><use href="#arrow" /></svg>Back
-        </button>
-        <button id="setup">
-          <svg><use href="#help" /></svg>Setup
-        </button>
+        <img src="icon.svg" width="30" height="30" alt="" />Plate Scan
+        <button id="scanHelp" hidden>Scan help</button>
       </header>
       <aside class="notice" id="updateNotice" hidden>
         <span id="updateInfo" aria-live="polite"></span
         ><button id="installUpdate">Update now</button>
       </aside>
       <div id="status" role="status" hidden></div>
-      <section id="start">
-        <button id="openHistory" class="today">
-          <span
-            ><span class="eyebrow">Today</span
-            ><strong id="todayKcal">Food log</strong></span
-          >
-          <span class="historyLink"
-            >History <svg><use href="#arrow" /></svg
-          ></span>
-        </button>
-        <div class="hero">
-          <img src="bowl.svg" alt="" width="320" height="238" />
-        </div>
-        <h1>Scan a meal or label</h1>
-        <p>Choose <strong>Scan food Auto</strong> for automatic import.</p>
-        <input
-          id="photoNote"
-          aria-label="Optional photo note for ChatGPT"
-          placeholder="Photo note (optional) · e.g. 150 g rice"
-          maxlength="180"
-          autocomplete="off"
-          enterkeyhint="done"
-        />
-        <button class="primary" id="take">
-          <svg><use href="#camera" /></svg>Take photo
-        </button>
-        <button class="secondary" id="choose">
-          <svg><use href="#image" /></svg>Choose from photos
-        </button>
-        <button class="secondary" id="describe" aria-haspopup="dialog">
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M4 20l1-5L17 3l4 4L9 19zM14 6l4 4" /></svg
-          >Describe meal
-        </button>
-        <div class="pair actions">
-          <button id="products">
-            Food library <svg><use href="#arrow" /></svg>
-          </button>
-          <button id="manualAdd">
-            <span>Manual entry<small id="draftBadge" hidden>Resume draft</small></span> <svg><use href="#arrow" /></svg>
-          </button>
-        </div>
-      </section>
       <input
         type="file"
         id="capture"
@@ -201,36 +159,23 @@
             <input type="time" id="mealTime" aria-label="Meal time" required />
           </div>
           <small id="manualHint" hidden></small>
-          <button id="log" class="primary">Log meal</button>
           <button id="saveFood" class="secondary">Save to library</button>
           <div id="saveNote" aria-live="polite"></div>
           <button id="deleteMeal" class="danger" hidden>Delete entry</button>
         </div>
-        <button id="discard" class="secondary reset">New scan</button>
+        <div id="reviewBar" class="dock">
+          <button id="discard">Cancel</button>
+          <button id="log" class="primary">Log meal</button>
+        </div>
       </section>
       <section id="history" hidden>
-        <h1>History</h1>
-        <div class="between historyTools">
-          <div class="period" role="group" aria-label="History period">
-            <button id="dayView" aria-pressed="true">Day</button>
-            <button id="weekView" aria-pressed="false">Week</button>
-          </div>
-          <button id="editProfile" disabled>Set up targets</button>
-        </div>
-        <div class="dateNav">
-          <button id="prev" aria-label="Previous day">
-            <svg><use href="#arrow" /></svg>
-          </button>
-          <input type="date" id="day" aria-label="Diary date" required />
-          <strong id="weekRange" hidden></strong>
-          <button id="next" aria-label="Next day">
-            <svg><use href="#arrow" /></svg>
-          </button>
+        <div class="between">
+          <h1 id="diaryTitle">Diary</h1>
+          <span id="periodTitle" aria-live="polite"></span>
         </div>
         <div id="weekly" hidden>
           <div class="between">
             <h2 id="daysLogged"></h2>
-            <button id="thisWeek">This week</button>
           </div>
           <div
             id="weekChart"
@@ -243,8 +188,8 @@
         <div id="daily"></div>
         <div id="dayDetails">
           <div class="between">
-            <h2 id="mealHeading">Meals</h2>
-            <button id="today">Today</button>
+            <h2>Meals</h2>
+            <span id="mealCount"></span>
           </div>
           <div id="entries"></div>
         </div>
@@ -262,7 +207,97 @@
         <div id="libraryList"></div>
       </section>
       <noscript>Turn on JavaScript to use Plate Scan.</noscript>
+      <section id="settings" hidden>
+        <h1>Settings</h1>
+        <button class="secondary" id="editProfile">Profile &amp; targets</button>
+        <button class="secondary" id="scanSetup">Set up scanning</button>
+        <label class="between appearance"
+          >Appearance
+          <select id="appearance">
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+        <div class="version">
+          <span id="version"></span>
+          <button id="checkUpdate">Check for updates</button>
+          <small id="updateStatus" role="status"></small>
+        </div>
+        <button class="secondary" id="openBackup">Backup &amp; restore</button>
+        <small id="backupReminder"></small>
+      </section>
     </main>
+    <footer id="navigation" class="dock">
+      <div class="dateNav" id="periodBar">
+        <button id="prev" aria-label="Previous day">
+          <svg><use href="#arrow" /></svg>
+        </button>
+        <label id="periodPicker">
+          <span id="periodLabel"></span>
+          <input type="date" id="day" aria-label="Diary date" required
+            min="1000-01-01" max="9999-12-31" />
+        </label>
+        <button id="next" aria-label="Next day">
+          <svg><use href="#arrow" /></svg>
+        </button>
+        <button id="today">Today</button>
+        <button id="thisWeek" hidden>This week</button>
+      </div>
+      <nav id="tabs" aria-label="Main">
+        <button id="dayView">
+          <svg viewBox="0 0 24 24"><path d="M5 3h13a2 2 0 0 1 2 2v16H6a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2ZM3 18q0-3 3-3h14M8 7h7M8 10h5"/></svg>
+          Diary
+        </button>
+        <button id="weekView">
+          <svg viewBox="0 0 24 24"><path d="M4 20v-6m6 6V9m6 11V12m5 8V4"/></svg>
+          Trends
+        </button>
+        <button id="addMeal" aria-haspopup="dialog" aria-label="Add meal">
+          <svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>
+        </button>
+        <button id="products">
+          <svg viewBox="0 0 24 24"><path d="M4 4v16M8 4v16M12 5v15M16 4l5 15"/></svg>
+          Library
+        </button>
+        <button id="setup">
+          <svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h10m5 0h3M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z"/></svg>
+          Settings
+        </button>
+      </nav>
+    </footer>
+    <dialog id="start" aria-labelledby="addTitle">
+      <h2 id="addTitle">Add meal</h2>
+      <div id="addDates" class="pair" role="group" aria-label="Log for" hidden>
+        <button id="logToday">Today</button>
+        <button id="logSelected"></button>
+      </div>
+      <div id="noteSlot">
+        <input
+          id="photoNote"
+          aria-label="Optional photo note for ChatGPT"
+          placeholder="Photo note (optional) · e.g. 150 g rice"
+          maxlength="180"
+          autocomplete="off"
+          enterkeyhint="done"
+        />
+      </div>
+      <div id="addOptions">
+        <button id="take" class="primary" autofocus>
+          <svg><use href="#camera" /></svg>Scan
+        </button>
+        <button id="choose"><svg><use href="#image" /></svg>Photos</button>
+        <button id="describe" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24"><path d="M4 20l1-5L17 3l4 4L9 19zM14 6l4 4"/></svg>
+          Describe
+        </button>
+        <button id="manualAdd">
+          <svg viewBox="0 0 24 24"><path d="M4 6h1m4 0h12M4 12h1m4 0h12M4 18h1m4 0h12"/></svg>
+          <span>Manual<small id="draftBadge" hidden>Resume draft</small></span>
+        </button>
+      </div>
+      <small>Choose Scan food Auto in Share for automatic import.</small>
+    </dialog>
     <dialog
       id="updateDialog"
       aria-labelledby="updateTitle"
@@ -487,25 +522,9 @@
     </dialog>
     <dialog id="instructions" aria-labelledby="setupTitle">
       <div class="between">
-        <h1 id="setupTitle">Setup</h1>
+        <h1 id="setupTitle">Set up scanning</h1>
         <button class="close" aria-label="Close setup">×</button>
       </div>
-      <label class="between appearance"
-        >Appearance
-        <select id="appearance">
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
-      <div class="version">
-        <span id="version"></span>
-        <button id="checkUpdate">Check for updates</button>
-        <small id="updateStatus" role="status"></small>
-      </div>
-      <button class="secondary" id="openBackup">Backup &amp; restore</button>
-      <small id="backupReminder"></small>
-      <h2>Set up scanning</h2>
       <ol>
         <li>
           In Safari, tap Share and <strong>Add to Home Screen</strong>. Open
@@ -532,7 +551,7 @@
       <a class="secondary" download="Scan food.shortcut" href="Scan%20food.shortcut"
         >Download Scan food (clipboard)</a>
       <p>
-        Take or choose a photo, or tap Describe meal. If the Share menu
+        Tap +, then Scan, Photos or Describe. If the Share menu
         doesn’t open, tap
         <strong>Share photo</strong> or <strong>Share description</strong>.
         For manual import, choose <strong>Scan food</strong>, then tap

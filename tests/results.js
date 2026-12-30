@@ -46,6 +46,7 @@ async (page) => {
       });
     };
   });
+  await page.click("#addMeal");
   await page.click("#describe");
   await page.fill("#description", "Rice");
   await page.click("#submitDescription");
@@ -61,7 +62,7 @@ async (page) => {
   await page.locator("#gallery").setInputFiles("docs/icon-512.png");
   await page.locator("#forward").click();
   await page.locator("#status").filter({ hasText: "match" }).waitFor();
-  await page.click("#back");
+  await page.click("#send .reset");
   await page.evaluate(() => (window.mode = "offline"));
   await page.locator("#gallery").setInputFiles("docs/icon-512.png");
   await page.locator("#forward").click();
@@ -95,4 +96,4 @@ async (page) => {
   if (!(await page.textContent("#guide")).includes("timed out"))
     throw Error("missing timeout fallback");
   return { passed: true };
-};
+}
